@@ -1,7 +1,7 @@
 const STEPS = [
   { title: "Deposit USDC", body: "Send USDC or USDT to your personal deposit address on Arbitrum, or make a bank transfer.", where: "Your wallet" },
   { title: "Converted 1:1", body: "A licensed partner turns stablecoins into dollars and sends them straight to your account.", where: "Conversion partner" },
-  { title: "Booked in your name", body: "The partner bank opens a fixed deposit in an account titled to you, at the rate you chose.", where: "Partner bank" },
+  { title: "Booked in your name", body: "The partner bank opens a CD in an account titled to you, at the rate you chose.", where: "Partner bank" },
   { title: "Paid back at maturity", body: "Principal plus interest returns as USDC to your wallet, as dollars to your bank, or rolls over.", where: "Your wallet" },
 ];
 

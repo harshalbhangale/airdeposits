@@ -1,6 +1,6 @@
 # Air Deposits
 
-Fixed deposits for your USDC. Deposit stablecoins on Arbitrum, earn a fixed rate from partner banks, and get principal plus interest back at maturity. Each deposit sits in an account in the user's own name; Air Deposits never pools customer funds.
+Bank CDs and term deposits for your USDC. Deposit stablecoins on Arbitrum, earn a fixed rate from partner banks, and get principal plus interest back at maturity. Each deposit sits in an account in the user's own name; Air Deposits never pools customer funds.
 
 **Website:** https://airdeposits.xyz
 

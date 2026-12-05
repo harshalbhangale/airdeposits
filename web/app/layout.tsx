@@ -5,9 +5,9 @@ import type { Metadata } from "next";
 import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
-  title: "Air Deposits: fixed deposits for your USDC",
+  title: "Air Deposits: bank CD rates for your USDC",
   description:
-    "Put idle USDC to work in fixed-rate bank deposits. Deposit on Arbitrum, earn a fixed rate, get USDC back at maturity.",
+    "Put idle USDC to work in bank CDs and term deposits. Deposit on Arbitrum, earn a fixed rate, get USDC back at maturity.",
   metadataBase: new URL("https://airdeposits.xyz"),
 };
 

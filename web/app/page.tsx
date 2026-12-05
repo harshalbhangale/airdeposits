@@ -17,7 +17,7 @@ const FAQ = [
   },
   {
     q: "How do USDC and USDT get into a bank deposit?",
-    a: "You send stablecoins to your personal deposit address on Arbitrum. A licensed conversion partner turns them into dollars and sends them to your named account, where the fixed deposit is booked.",
+    a: "You send stablecoins to your personal deposit address on Arbitrum. A licensed conversion partner turns them into dollars and sends them to your named account, where the CD or term deposit is booked.",
   },
   {
     q: "What happens at maturity?",
@@ -25,7 +25,7 @@ const FAQ = [
   },
   {
     q: "Can I withdraw early?",
-    a: "Yes. Breaking a deposit early returns your full principal; the interest for that deposit is forfeited, the same as a bank fixed deposit.",
+    a: "Yes. Breaking a deposit early returns your full principal; the interest for that deposit is forfeited, the same as breaking a bank CD.",
   },
   {
     q: "What does it cost?",
@@ -41,10 +41,10 @@ export default function Home() {
         <section className="mx-auto grid max-w-page items-center gap-14 px-6 pb-24 pt-10 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
           <div>
             <h1 className="font-display text-[44px] font-semibold leading-[1.02] tracking-[-0.03em] sm:text-[64px] lg:text-[76px]">
-              Put your idle USDC on a fixed deposit.
+              Earn bank CD rates on your idle USDC.
             </h1>
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-ink-soft">
-              Earn a fixed rate from the best-paying banks without opening a bank account yourself. Deposit USDC or USDT on
+              Bank CDs and term deposits at the best-paying banks, without opening a bank account yourself. Deposit USDC or USDT on
               Arbitrum, or send a bank transfer. Your money stays in an account in your own name.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
@@ -66,7 +66,7 @@ export default function Home() {
           <div className="max-w-[40rem]">
             <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Where your money goes</h2>
             <p className="mt-4 text-lg text-ink-soft">
-              Four steps from your wallet to a fixed deposit, and back again at maturity. At no point does Air Deposits hold your funds.
+              Four steps from your wallet to a bank CD, and back again at maturity. At no point does Air Deposits hold your funds.
             </p>
           </div>
           <FlowDiagram />
@@ -77,7 +77,7 @@ export default function Home() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-[36rem]">
             <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Compare fixed rates</h2>
-            <p className="mt-4 text-lg text-ink-soft">USDC in a wallet earns nothing. The same dollars on a fixed deposit earn a rate you know in advance.</p>
+            <p className="mt-4 text-lg text-ink-soft">USDC in a wallet earns nothing. The same dollars in a bank CD earn a rate you know in advance.</p>
           </div>
           <p className="text-sm text-ink-faint">Example rates for the testnet demo. Live rates come from partner banks.</p>
         </div>
@@ -130,7 +130,7 @@ export default function Home() {
           <div className="rounded-3xl border border-white/15 p-8">
             <h3 className="font-display text-2xl font-semibold">Next: deposits as real-world assets on Robinhood Chain</h3>
             <p className="mt-4 leading-relaxed text-white/75">
-              Robinhood Chain is built for tokenized real-world assets. We plan to issue each fixed deposit as a token there,
+              Robinhood Chain is built for tokenized real-world assets. We plan to issue each deposit as a token there,
               so you can hold it, transfer it, or use it as collateral while it keeps earning.
             </p>
             <div className="mt-8 grid grid-cols-2 gap-4 text-sm">

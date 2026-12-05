@@ -101,7 +101,7 @@ export default function AppPage() {
         <section className="grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-4" aria-label="Summary">
           {[
             ["Wallet balance", fmtUsd(v.balance), "USDC"],
-            ["On fixed deposit", fmtUsd(totals.principal), `${v.positions.length} deposit${v.positions.length === 1 ? "" : "s"}`],
+            ["In CDs", fmtUsd(totals.principal), `${v.positions.length} deposit${v.positions.length === 1 ? "" : "s"}`],
             ["Interest earned so far", fmtUsd(totals.earned, 4), "Updates every second"],
             ["Next maturity", totals.next ? fmtDate(totals.next.maturity) : "None yet", totals.next ? fmtUsd(totals.next.principal) : "Open a deposit"],
           ].map(([label, value, sub]) => (
