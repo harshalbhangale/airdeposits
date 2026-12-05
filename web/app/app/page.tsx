@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useAccount, useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { useVault, type Position, type Vault } from "@/lib/useVault";
-import { LIVE, TARGET_CHAIN, fmtUsd } from "@/lib/config";
+import { LIVE, NETWORKS, type NetInfo, fmtUsd } from "@/lib/config";
 import { bankMeta } from "@/lib/banks";
 import { Avatar, BankLogo, Icon, Ring, Svg, ToastProvider, useToast } from "@/components/app/ui";
 import { DepositSheet } from "@/components/app/DepositSheet";
@@ -27,7 +27,7 @@ const earnedOf = (p: Position, now: number) => (p.principal * p.apyBps * Math.ma
 const DEMO_ADDR = "0x7a3f4c19e2b8d05a6f1e3c9b7d2a84e5f06c91c2";
 const BAR = ["#5FD3A8", "#28A0F0", "#C7D5E0"];
 
-function WalletPill() {
+function WalletPill({ net }: { net: NetInfo }) {
   const { address, chainId, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
@@ -41,12 +41,12 @@ function WalletPill() {
     );
   if (!isConnected)
     return (
-      <button className="btn-primary !py-2.5" disabled={isPending} onClick={() => connect({ connector: connectors[0], chainId: TARGET_CHAIN.id })}>
+      <button className="btn-primary !py-2.5" disabled={isPending} onClick={() => connect({ connector: connectors[0], chainId: net.chain.id })}>
         {isPending ? "Connecting…" : "Connect wallet"}
       </button>
     );
-  if (chainId !== TARGET_CHAIN.id)
-    return <button className="btn !py-2.5 bg-warn text-white" onClick={() => switchChain({ chainId: TARGET_CHAIN.id })}>Switch to {TARGET_CHAIN.name}</button>;
+  if (chainId !== net.chain.id)
+    return <button className="btn !py-2.5 bg-warn text-white" onClick={() => switchChain({ chainId: net.chain.id })}>Switch to {net.label}</button>;
   return (
     <button className="flex items-center gap-2.5 rounded-full border border-line bg-white py-1.5 pl-1.5 pr-4 text-sm hover:border-ink" onClick={() => disconnect()} title="Disconnect">
       <Avatar seed={address!} />
@@ -55,7 +55,38 @@ function WalletPill() {
   );
 }
 
-function Sidebar() {
+function NetworkSwitch({ net, onChange }: { net: NetInfo; onChange: (id: number) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Network" className="hidden items-center gap-1 rounded-full border border-line bg-white p-1 text-sm sm:flex">
+      {NETWORKS.map((n) => {
+        const on = n.chain.id === net.chain.id;
+        const live = Boolean(n.deployment);
+        return (
+          <button
+            key={n.chain.id}
+            role="radio"
+            aria-checked={on}
+            disabled={!live}
+            onClick={() => onChange(n.chain.id)}
+            className={`flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors ${on ? "bg-ink text-white" : "text-ink-soft hover:text-ink"} disabled:opacity-40`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={n.logo} alt="" className={`h-4 w-auto ${on ? "brightness-0 invert" : ""}`} />
+            {n.label}
+            {on && (
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5FD3A8] opacity-70" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#5FD3A8]" />
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Sidebar({ net }: { net: NetInfo }) {
   const items: [string, React.ReactNode, boolean][] = [
     ["Overview", Icon.overview, true],
     ["CDs", Icon.deposits, false],
@@ -81,8 +112,17 @@ function Sidebar() {
       <div className="mt-auto space-y-3">
         <div className="rounded-2xl border border-line p-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brands/arbitrum-full-ink.png" alt="Arbitrum" className="h-6 w-auto" />
-          <p className="mt-1 text-xs leading-relaxed text-ink-faint">Deposits and payouts settle in USDC on Arbitrum.</p>
+          <p className="flex items-center gap-2 text-sm font-medium">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={net.logo} alt="" className="h-4 w-auto" />
+            {net.label}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-faint">Deposits and payouts settle in USDC on {net.label} testnet.</p>
+          {net.deployment && (
+            <a className="mt-2 block text-xs font-medium text-engrave hover:underline" href={`${net.explorer}/address/${net.deployment.vault}`} target="_blank" rel="noreferrer">
+              View vault contract
+            </a>
+          )}
         </div>
         <a href="https://t.me/Buddyharshal" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-ink-soft hover:text-ink">
           <Svg d={Icon.help} /> Help
@@ -123,7 +163,7 @@ function Portfolio({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
             className="btn border border-white/25 !py-3 text-white hover:border-white"
             disabled={v.busy === "faucet"}
             onClick={async () => {
-              await v.faucet();
+              if ((await v.faucet()) === false) return;
               toast({ title: "10,000 USDC added", body: "Test USDC is in your wallet." });
             }}
           >
@@ -264,7 +304,7 @@ function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
                             disabled={v.busy === `redeem-${p.id}`}
                             onClick={async () => {
                               const total = p.principal + earnedOf(p, now);
-                              await v.redeem(p.id);
+                              if ((await v.redeem(p.id)) === false) return;
                               toast({ title: "Withdrawn to your wallet", body: `${fmtUsd(total)} USDC, principal plus interest.` });
                             }}
                           >
@@ -281,7 +321,7 @@ function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
                               className="btn-quiet !px-4 !py-2 text-sm"
                               disabled={v.busy === `break-${p.id}`}
                               onClick={async () => {
-                                await v.breakEarly(p.id);
+                                if ((await v.breakEarly(p.id)) === false) return;
                                 toast({ title: "CD closed early", body: `${fmtUsd(p.principal)} returned to your wallet.` });
                               }}
                             >
@@ -303,6 +343,8 @@ function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
 }
 
 function ActivityList({ v }: { v: Vault }) {
+  const Row = ({ tx, children }: { tx?: string; children: React.ReactNode }) =>
+    tx ? <a href={`${v.net.explorer}/tx/${tx}`} target="_blank" rel="noreferrer" className="contents">{children}</a> : <>{children}</>;
   const label = { faucet: "USDC added", deposit: "CD opened", redeem: "CD paid out", break: "CD closed early" } as const;
   const sign = { faucet: "+", deposit: "−", redeem: "+", break: "+" } as const;
   return (
@@ -313,18 +355,22 @@ function ActivityList({ v }: { v: Vault }) {
       ) : (
         <ul className="mt-4 space-y-1">
           {v.activity.slice(0, 6).map((a) => (
-            <motion.li key={a.id} layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-paper">
+            <motion.li key={a.tx ?? a.id} layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="rounded-xl hover:bg-paper">
+              <Row tx={a.tx}>
+              <span className="flex items-center gap-3 px-2 py-2.5">
               {a.bank ? <BankLogo name={a.bank} size={32} /> : <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#E7F1FB] text-xs font-semibold text-arb">$</span>}
               <span className="flex-1">
                 <span className="block text-sm font-medium">{label[a.kind]}</span>
                 <span className="text-xs text-ink-faint">
-                  {a.bank ? bankMeta(a.bank).name : "Arbitrum"} · {new Date(a.at * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                  {a.bank ? bankMeta(a.bank).name : v.net.label} · {new Date(a.at * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                 </span>
               </span>
               <span className={`num text-sm font-medium ${sign[a.kind] === "+" ? "text-engrave" : "text-ink"}`}>
                 {sign[a.kind]}
                 {fmtUsd(a.amount)}
               </span>
+              </span>
+              </Row>
             </motion.li>
           ))}
         </ul>
@@ -334,7 +380,21 @@ function ActivityList({ v }: { v: Vault }) {
 }
 
 function Dashboard() {
-  const v = useVault();
+  const [netId, setNetId] = useState(NETWORKS[0].chain.id);
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem("airdeposits-net"));
+      if (NETWORKS.some((n) => n.chain.id === saved && n.deployment)) setNetId(saved);
+    } catch {}
+  }, []);
+  const pickNet = (id: number) => {
+    setNetId(id);
+    try {
+      localStorage.setItem("airdeposits-net", String(id));
+    } catch {}
+  };
+  const net = NETWORKS.find((n) => n.chain.id === netId) ?? NETWORKS[0];
+  const v = useVault(net);
   const now = useNow();
   const [sheet, setSheet] = useState(false);
   const [pick, setPick] = useState(0);
@@ -353,7 +413,7 @@ function Dashboard() {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <Sidebar net={net} />
       <main className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 border-b border-line bg-paper/80 backdrop-blur">
           <div className="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-4 lg:px-10">
@@ -362,20 +422,18 @@ function Dashboard() {
               <p className="text-sm text-ink-faint">{greet.date}</p>
             </div>
             <div className="flex items-center gap-3">
-              <span className="hidden items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-sm text-ink-soft sm:flex">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brands/arbitrum-mark.png" alt="" className="h-5 w-auto" />
-                Arbitrum
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-engrave opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-engrave" />
-                </span>
-              </span>
-              <WalletPill />
+              {LIVE && <NetworkSwitch net={net} onChange={pickNet} />}
+              <WalletPill net={net} />
             </div>
           </div>
         </header>
         <div className="mx-auto max-w-[1200px] space-y-8 px-6 py-8 lg:px-10">
+          {v.error && !sheet && (
+            <div role="alert" className="flex items-start justify-between gap-4 rounded-2xl border border-warn/30 bg-warn/10 px-5 py-3 text-sm text-warn">
+              <span>{v.error}</span>
+              <button className="font-medium hover:underline" onClick={v.clearError}>Dismiss</button>
+            </div>
+          )}
           <Portfolio v={v} now={now} onOpen={() => open()} />
           <Rates v={v} onPick={(id) => open(id)} />
           <div className="grid gap-8 min-[1800px]:grid-cols-[1.6fr_1fr]">

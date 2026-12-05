@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useAccount, usePublicClient, useWriteContract } from "wagmi";
-import { formatUnits, parseUnits } from "viem";
+import { useAccount, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
+import { formatUnits, parseUnits, zeroAddress } from "viem";
 import { vaultAbi, usdcAbi } from "./abi";
-import { LIVE, USDC_ADDRESS, VAULT_ADDRESS, TARGET_CHAIN } from "./config";
+import { LIVE, type NetInfo } from "./config";
 
 export type Product = { id: number; bank: string; apyBps: number; termDays: number; minAmount: number; active: boolean };
 export type Position = {
@@ -17,21 +17,22 @@ export type Position = {
   maturity: number; // unix seconds
 };
 
-export type Activity = { id: number; kind: "faucet" | "deposit" | "redeem" | "break"; bank?: string; amount: number; at: number };
+export type Activity = { id: number; kind: "faucet" | "deposit" | "redeem" | "break"; bank?: string; amount: number; at: number; tx?: string };
 
 export type Vault = {
   activity: Activity[];
   mode: "live" | "demo";
+  net: NetInfo;
   ready: boolean;
   products: Product[];
   positions: Position[];
   balance: number;
   busy: string | null;
   error: string | null;
-  faucet: () => Promise<void>;
-  deposit: (productId: number, amount: number) => Promise<void>;
-  redeem: (id: number) => Promise<void>;
-  breakEarly: (id: number) => Promise<void>;
+  faucet: () => Promise<boolean | void>;
+  deposit: (productId: number, amount: number) => Promise<boolean | void>;
+  redeem: (id: number) => Promise<boolean | void>;
+  breakEarly: (id: number) => Promise<boolean | void>;
   fastForward?: (id: number) => void;
   clearError: () => void;
 };
@@ -62,7 +63,7 @@ function saveDemo(s: DemoState) {
 const now = () => Math.floor(Date.now() / 1000);
 const interestOf = (p: Position) => (p.principal * p.apyBps * (p.maturity - p.start)) / (10_000 * 365 * 86_400);
 
-function useDemoVault(): Vault {
+function useDemoVault(net: NetInfo): Vault {
   const [state, setState] = useState<DemoState>({ balance: 0, positions: [], nextId: 1 });
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -96,6 +97,7 @@ function useDemoVault(): Vault {
 
   return {
     mode: "demo",
+    net,
     activity: state.activity ?? [],
     ready,
     products: DEMO_PRODUCTS,
@@ -110,8 +112,8 @@ function useDemoVault(): Vault {
     },
     deposit: async (productId, amount) => {
       const p = DEMO_PRODUCTS[productId];
-      if (amount > state.balance) return setError("Not enough test USDC. Get some from the faucet first.");
-      if (amount < p.minAmount) return setError(`The minimum for this deposit is ${p.minAmount} USDC.`);
+      if (amount > state.balance) { setError("Not enough test USDC. Get some from the faucet first."); return false; }
+      if (amount < p.minAmount) { setError(`The minimum for this deposit is ${p.minAmount} USDC.`); return false; }
       await wait("deposit");
       update((s) => ({
         activity: log(s, { kind: "deposit", bank: p.bank, amount }),
@@ -147,19 +149,39 @@ function useDemoVault(): Vault {
   };
 }
 
-function useLiveVault(): Vault {
-  const { address } = useAccount();
-  const client = usePublicClient({ chainId: TARGET_CHAIN.id });
+async function safeEvents(client: any, params: any, fromBlock: bigint) {
+  try {
+    return await client.getContractEvents({ ...params, fromBlock, toBlock: "latest" });
+  } catch {
+    // Some public RPCs cap the block range; fall back to recent history in chunks.
+    const latest: bigint = await client.getBlockNumber();
+    const out: any[] = [];
+    for (let to = latest; to > fromBlock && to > latest - 200_000n; to -= 10_000n) {
+      const from = to - 9_999n > fromBlock ? to - 9_999n : fromBlock;
+      out.push(...(await client.getContractEvents({ ...params, fromBlock: from, toBlock: to })));
+    }
+    return out;
+  }
+}
+
+function useLiveVault(net: NetInfo): Vault {
+  const { address, chainId: walletChain } = useAccount();
+  const { switchChainAsync } = useSwitchChain();
+  const chainId = net.chain.id;
+  const dep = net.deployment!;
+  const client = usePublicClient({ chainId });
   const { writeContractAsync } = useWriteContract();
   const [products, setProducts] = useState<Product[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
   const [balance, setBalance] = useState(0);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const vault = VAULT_ADDRESS as `0x${string}`;
-  const usdc = USDC_ADDRESS as `0x${string}`;
+  const vault = dep.vault;
+  const usdc = dep.usdc;
+  const from = BigInt(Math.max(0, dep.block - 5_000));
 
   const refresh = useCallback(async () => {
     if (!client) return;
@@ -174,57 +196,87 @@ function useLiveVault(): Vault {
     }));
     setProducts(prods);
 
-    if (address) {
-      const bal = (await client.readContract({ address: usdc, abi: usdcAbi, functionName: "balanceOf", args: [address] })) as bigint;
-      setBalance(Number(formatUnits(bal, 6)));
-      const logs = await client.getContractEvents({ address: vault, abi: vaultAbi, eventName: "Deposited", fromBlock: 0n });
-      const ids = Array.from(new Set(logs.map((l: any) => Number(l.args.positionId))));
-      const mine: Position[] = [];
-      for (const id of ids) {
-        try {
-          const owner = (await client.readContract({ address: vault, abi: vaultAbi, functionName: "ownerOf", args: [BigInt(id)] })) as string;
-          if (owner.toLowerCase() !== address.toLowerCase()) continue;
-          const p = (await client.readContract({ address: vault, abi: vaultAbi, functionName: "positions", args: [BigInt(id)] })) as unknown as any[];
-          const productId = Number(p[4]);
-          mine.push({
-            id,
-            productId,
-            bank: prods[productId]?.bank ?? "Partner bank",
-            principal: Number(formatUnits(p[0], 6)),
-            apyBps: Number(p[1]),
-            start: Number(p[2]),
-            maturity: Number(p[3]),
-          });
-        } catch {
-          // burned receipts (redeemed or broken) revert on ownerOf
-        }
-      }
-      setPositions(mine.sort((a, b) => b.id - a.id));
+    if (!address) {
+      setPositions([]);
+      setActivity([]);
+      setBalance(0);
+      setReady(true);
+      return;
     }
+    const bal = (await client.readContract({ address: usdc, abi: usdcAbi, functionName: "balanceOf", args: [address] })) as bigint;
+    setBalance(Number(formatUnits(bal, 6)));
+
+    const [deps, reds, brks, mints] = await Promise.all([
+      safeEvents(client, { address: vault, abi: vaultAbi, eventName: "Deposited", args: { user: address } }, from),
+      safeEvents(client, { address: vault, abi: vaultAbi, eventName: "Redeemed", args: { user: address } }, from),
+      safeEvents(client, { address: vault, abi: vaultAbi, eventName: "BrokenEarly", args: { user: address } }, from),
+      safeEvents(client, { address: usdc, abi: usdcAbi, eventName: "Transfer", args: { from: zeroAddress, to: address } }, from),
+    ]);
+
+    const mine: Position[] = [];
+    for (const l of deps) {
+      const id = Number(l.args.positionId);
+      try {
+        const owner = (await client.readContract({ address: vault, abi: vaultAbi, functionName: "ownerOf", args: [BigInt(id)] })) as string;
+        if (owner.toLowerCase() !== address.toLowerCase()) continue;
+        const p = (await client.readContract({ address: vault, abi: vaultAbi, functionName: "positions", args: [BigInt(id)] })) as unknown as any[];
+        const productId = Number(p[4]);
+        mine.push({ id, productId, bank: prods[productId]?.bank ?? "Partner bank", principal: Number(formatUnits(p[0], 6)), apyBps: Number(p[1]), start: Number(p[2]), maturity: Number(p[3]) });
+      } catch {
+        // burned receipts (redeemed or closed early) revert on ownerOf
+      }
+    }
+    setPositions(mine.sort((a, b) => b.id - a.id));
+
+    const bankOfPos = new Map<number, string>(deps.map((l: any) => [Number(l.args.positionId), prods[Number(l.args.productId)]?.bank ?? "Partner bank"]));
+    const rows: (Omit<Activity, "at" | "id"> & { block: bigint; idx: number })[] = [
+      ...mints.map((l: any) => ({ kind: "faucet" as const, amount: Number(formatUnits(l.args.value, 6)), tx: l.transactionHash, block: l.blockNumber, idx: l.logIndex })),
+      ...deps.map((l: any) => ({ kind: "deposit" as const, bank: bankOfPos.get(Number(l.args.positionId)), amount: Number(formatUnits(l.args.amount, 6)), tx: l.transactionHash, block: l.blockNumber, idx: l.logIndex })),
+      ...reds.map((l: any) => ({ kind: "redeem" as const, bank: bankOfPos.get(Number(l.args.positionId)), amount: Number(formatUnits(l.args.principal + l.args.interest, 6)), tx: l.transactionHash, block: l.blockNumber, idx: l.logIndex })),
+      ...brks.map((l: any) => ({ kind: "break" as const, bank: bankOfPos.get(Number(l.args.positionId)), amount: Number(formatUnits(l.args.principal, 6)), tx: l.transactionHash, block: l.blockNumber, idx: l.logIndex })),
+    ]
+      .sort((a, b) => (a.block === b.block ? b.idx - a.idx : a.block > b.block ? -1 : 1))
+      .slice(0, 12);
+    const blocks = Array.from(new Set(rows.map((r) => r.block)));
+    const times = new Map<bigint, number>();
+    await Promise.all(blocks.map(async (b) => times.set(b, Number((await client.getBlock({ blockNumber: b })).timestamp))));
+    setActivity(rows.map(({ block, idx, ...r }, i) => ({ ...r, id: i + 1, at: times.get(block) ?? now() })));
     setReady(true);
-  }, [client, address, vault, usdc]);
+  }, [client, address, vault, usdc, from]);
 
   useEffect(() => {
-    refresh().catch((e) => setError(e.shortMessage || e.message));
+    setReady(false);
+    refresh().catch((e) => {
+      setError(e.shortMessage || e.message);
+      setReady(true);
+    });
   }, [refresh]);
 
   const run = async (label: string, fn: () => Promise<`0x${string}`>) => {
+    if (!address) {
+      setError("Connect your wallet first.");
+      throw new Error("no wallet");
+    }
     setBusy(label);
     setError(null);
     try {
+      if (walletChain !== chainId) await switchChainAsync({ chainId });
       const hash = await fn();
       await client!.waitForTransactionReceipt({ hash });
       await refresh();
     } catch (e: any) {
       setError(e.shortMessage || e.message);
+      throw e;
     } finally {
       setBusy(null);
     }
   };
+  const quiet = (p: Promise<void>) => p.then(() => true).catch(() => false);
 
   return {
     mode: "live",
-    activity: [],
+    net,
+    activity,
     ready,
     products,
     positions,
@@ -232,23 +284,24 @@ function useLiveVault(): Vault {
     busy,
     error,
     clearError: () => setError(null),
-    faucet: () => run("faucet", () => writeContractAsync({ address: usdc, abi: usdcAbi, functionName: "faucet", chainId: TARGET_CHAIN.id })),
-    deposit: async (productId, amount) => {
-      const value = parseUnits(String(amount), 6);
-      const allowance = (await client!.readContract({ address: usdc, abi: usdcAbi, functionName: "allowance", args: [address!, vault] })) as bigint;
-      if (allowance < value) {
-        await run("approve", () => writeContractAsync({ address: usdc, abi: usdcAbi, functionName: "approve", args: [vault, value], chainId: TARGET_CHAIN.id }));
-      }
-      await run("deposit", () =>
-        writeContractAsync({ address: vault, abi: vaultAbi, functionName: "deposit", args: [BigInt(productId), value], chainId: TARGET_CHAIN.id }),
-      );
-    },
-    redeem: (id) => run(`redeem-${id}`, () => writeContractAsync({ address: vault, abi: vaultAbi, functionName: "redeem", args: [BigInt(id)], chainId: TARGET_CHAIN.id })),
-    breakEarly: (id) => run(`break-${id}`, () => writeContractAsync({ address: vault, abi: vaultAbi, functionName: "breakEarly", args: [BigInt(id)], chainId: TARGET_CHAIN.id })),
+    faucet: () => quiet(run("faucet", () => writeContractAsync({ address: usdc, abi: usdcAbi, functionName: "faucet", chainId }))),
+    deposit: (productId, amount) =>
+      quiet(
+        (async () => {
+          const value = parseUnits(String(amount), 6);
+          const allowance = address ? ((await client!.readContract({ address: usdc, abi: usdcAbi, functionName: "allowance", args: [address, vault] })) as bigint) : 0n;
+          if (allowance < value) {
+            await run("approve", () => writeContractAsync({ address: usdc, abi: usdcAbi, functionName: "approve", args: [vault, value], chainId }));
+          }
+          await run("deposit", () => writeContractAsync({ address: vault, abi: vaultAbi, functionName: "deposit", args: [BigInt(productId), value], chainId }));
+        })(),
+      ),
+    redeem: (id) => quiet(run(`redeem-${id}`, () => writeContractAsync({ address: vault, abi: vaultAbi, functionName: "redeem", args: [BigInt(id)], chainId }))),
+    breakEarly: (id) => quiet(run(`break-${id}`, () => writeContractAsync({ address: vault, abi: vaultAbi, functionName: "breakEarly", args: [BigInt(id)], chainId }))),
   };
 }
 
-export function useVault(): Vault {
+export function useVault(net: NetInfo): Vault {
   // LIVE is a build-time constant, so the hook order never changes between renders.
-  return LIVE ? useLiveVault() : useDemoVault();
+  return LIVE ? useLiveVault(net) : useDemoVault(net);
 }

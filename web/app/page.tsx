@@ -211,7 +211,7 @@ export default function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-ink-faint">
           <Logo />
-          <p>Air Deposits is software. Deposits are held by partner banks in your name. Testnet demo; not an offer of deposits.</p>
+          <p>© 2026 Air Deposits</p>
         </div>
       </footer>
     </main>

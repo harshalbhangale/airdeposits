@@ -22,10 +22,10 @@ async function main() {
 
   // Illustrative products for the testnet demo.
   const products: [string, number, number][] = [
-    ["Partner Bank · US", 480, 365],
-    ["Partner Bank · US", 455, 180],
-    ["Partner Bank · UAE", 510, 365],
-    ["Partner Bank · EU", 340, 90],
+    ["Morgan Stanley", 480, 365],
+    ["FV Bank", 510, 365],
+    ["Morgan Stanley", 455, 180],
+    ["FV Bank", 420, 90],
   ];
   for (const [bank, apy, days] of products) {
     await (await vault.listProduct(bank, apy, days, 10_000_000)).wait(); // min 10 USDC
@@ -39,6 +39,11 @@ async function main() {
     console.log("Funded interest reserve with 500,000 test USDC");
   }
 
+  const fs = await import("fs");
+  const out = "../web/lib/deployments.json";
+  const all = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, "utf8")) : {};
+  all[String(network.config.chainId)] = { usdc: usdcAddress, vault: vaultAddress, block: await ethers.provider.getBlockNumber() };
+  fs.writeFileSync(out, JSON.stringify(all, null, 2));
   console.log("\nAdd to web/.env.local:");
   console.log(`NEXT_PUBLIC_USDC_ADDRESS=${usdcAddress}`);
   console.log(`NEXT_PUBLIC_VAULT_ADDRESS=${vaultAddress}`);

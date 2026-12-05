@@ -22,6 +22,11 @@ const config: HardhatUserConfig = {
       chainId: 421614,
       accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [],
     },
+    robinhoodTestnet: {
+      url: process.env.ROBINHOOD_TESTNET_RPC || "https://rpc.testnet.chain.robinhood.com",
+      chainId: 46630,
+      accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [],
+    },
     arbitrumOne: {
       url: process.env.ARBITRUM_ONE_RPC || "https://arb1.arbitrum.io/rpc",
       chainId: 42161,

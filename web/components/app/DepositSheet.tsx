@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import type { Product, Vault } from "@/lib/useVault";
 import { fmtUsd, interest } from "@/lib/config";
+import type { NetInfo } from "@/lib/config";
 import { bankMeta } from "@/lib/banks";
 import { BankLogo, useToast } from "./ui";
 
@@ -40,7 +41,7 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
 
   const confirm = async () => {
     if (!p) return;
-    await v.deposit(pid, amt);
+    if ((await v.deposit(pid, amt)) === false) return;
     setDone(true);
     toast({ title: "CD opened", body: `${fmtUsd(amt)} at ${bankMeta(p.bank).name}, ${(p.apyBps / 100).toFixed(2)}% for ${termLabel(p.termDays)}` });
   };
@@ -87,7 +88,7 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
                     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 14.5l4.5 4.5L21 9.5" fill="none" stroke="#13795B" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="24" strokeDashoffset="24" style={{ animation: "draw 450ms 150ms forwards cubic-bezier(.22,1,.36,1)" }} /></svg>
                   </motion.div>
                   <p className="mt-5 text-center text-ink-soft">Booked in your name. Your receipt is in your wallet.</p>
-                  <Receipt bank={p.bank} amount={amt} apy={p.apyBps} term={p.termDays} maturity={maturity} />
+                  <Receipt bank={p.bank} amount={amt} apy={p.apyBps} term={p.termDays} maturity={maturity} net={v.net} />
                 </motion.div>
               ) : step === 0 ? (
                 <div className="space-y-2.5">
@@ -137,10 +138,10 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
                 </div>
               ) : p ? (
                 <div>
-                  <Receipt bank={p.bank} amount={amt} apy={p.apyBps} term={p.termDays} maturity={maturity} />
+                  <Receipt bank={p.bank} amount={amt} apy={p.apyBps} term={p.termDays} maturity={maturity} net={v.net} />
                   <ul className="mt-6 space-y-3 text-sm text-ink-soft">
                     <li className="flex gap-3"><Dot />Your USDC is converted 1:1 and held in an account in your name.</li>
-                    <li className="flex gap-3"><Dot />A receipt for this CD is minted to your wallet on Arbitrum.</li>
+                    <li className="flex gap-3"><Dot />A receipt for this CD is minted to your wallet on {v.net.label}.</li>
                     <li className="flex gap-3"><Dot />Withdraw early any time; interest for this CD is then forfeited.</li>
                   </ul>
                   {v.error && <p className="mt-5 rounded-xl bg-warn/10 px-4 py-3 text-sm text-warn" role="alert">{v.error}</p>}
@@ -179,7 +180,7 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
 
 const Dot = () => <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-engrave" />;
 
-function Receipt({ bank, amount, apy, term, maturity }: { bank: string; amount: number; apy: number; term: number; maturity: number }) {
+function Receipt({ bank, amount, apy, term, maturity , net }: { bank: string; amount: number; apy: number; term: number; maturity: number; net: NetInfo }) {
   return (
     <div className="relative mt-6 overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-white to-paper p-6">
       <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border-[18px] border-engrave/5" />
@@ -198,7 +199,7 @@ function Receipt({ bank, amount, apy, term, maturity }: { bank: string; amount: 
       </dl>
       <div className="mt-5 flex items-center justify-between border-t border-dashed border-line pt-4 text-xs text-ink-faint">
         <span>Held in your name</span>
-        <span className="flex items-center gap-1.5">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/brands/arbitrum-mark.png" alt="" className="h-3.5 w-auto" />Receipt on Arbitrum</span>
+        <span className="flex items-center gap-1.5">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={net.logo} alt="" className="h-3.5 w-auto" />Receipt on {net.label}</span>
       </div>
     </div>
   );
