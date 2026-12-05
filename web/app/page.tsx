@@ -49,7 +49,7 @@ export default function Home() {
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href="/app" className="btn-primary">Try the testnet app</Link>
-              <a href="#how" className="btn-quiet">See how it works</a>
+              <a href="#demo" className="btn-quiet">Watch the demo</a>
             </div>
             <ul className="mt-12 grid max-w-[34rem] grid-cols-3 gap-6 border-t border-line pt-6 text-sm text-ink-soft">
               <li><span className="block font-display text-2xl font-semibold text-ink">Fixed</span>rate, locked on day one</li>
@@ -60,6 +60,23 @@ export default function Home() {
           <Certificate />
         </section>
       </div>
+
+      <section id="demo" className="mx-auto max-w-page px-6 pb-24">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">See it in 49 seconds</h2>
+          <p className="text-ink-soft">From USDC in your wallet to a bank CD, and back with interest.</p>
+        </div>
+        <div className="overflow-hidden rounded-[22px] border border-line bg-ink shadow-[0_40px_80px_-40px_rgba(14,42,71,.45)]">
+          <video
+            className="block aspect-video w-full"
+            src="/video/air-deposits-demo.mp4"
+            poster="/video/poster.jpg"
+            controls
+            playsInline
+            preload="metadata"
+          />
+        </div>
+      </section>
 
       <section id="how" className="border-y border-line bg-white">
         <div className="mx-auto max-w-page px-6 py-24">
