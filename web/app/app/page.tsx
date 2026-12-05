@@ -66,11 +66,8 @@ function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-line bg-white px-5 py-6 lg:flex">
       <Link href="/" className="flex items-center gap-2.5 px-2 font-display text-[19px] font-semibold tracking-tight">
-        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-          <circle cx="13" cy="13" r="12" fill="none" stroke="#0E2A47" strokeWidth="1.5" />
-          <path d="M6 15.5c2.4-3 4.6-3 7 0s4.6 3 7 0" fill="none" stroke="#13795B" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M6 10.5c2.4-3 4.6-3 7 0s4.6 3 7 0" fill="none" stroke="#0E2A47" strokeWidth="1.5" strokeLinecap="round" opacity=".5" />
-        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/airdeposits-icon.png" alt="" width={30} height={30} className="rounded-[8px]" />
         Air Deposits
       </Link>
       <nav className="mt-10 space-y-1" aria-label="Main">
@@ -83,7 +80,8 @@ function Sidebar() {
       </nav>
       <div className="mt-auto space-y-3">
         <div className="rounded-2xl border border-line p-4">
-          <p className="flex items-center gap-2 text-sm font-medium"><span className="h-2 w-2 rounded-full bg-arb" />Arbitrum</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brands/arbitrum-full-ink.png" alt="Arbitrum" className="h-6 w-auto" />
           <p className="mt-1 text-xs leading-relaxed text-ink-faint">Deposits and payouts settle in USDC on Arbitrum.</p>
         </div>
         <a href="https://t.me/Buddyharshal" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-ink-soft hover:text-ink">
@@ -365,11 +363,13 @@ function Dashboard() {
             </div>
             <div className="flex items-center gap-3">
               <span className="hidden items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-sm text-ink-soft sm:flex">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-arb opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-arb" />
-                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brands/arbitrum-mark.png" alt="" className="h-5 w-auto" />
                 Arbitrum
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-engrave opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-engrave" />
+                </span>
               </span>
               <WalletPill />
             </div>

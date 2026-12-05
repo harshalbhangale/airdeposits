@@ -117,6 +117,8 @@ export default function Home() {
       <section id="arbitrum" className="bg-ink text-white">
         <div className="mx-auto grid max-w-page gap-14 px-6 py-24 lg:grid-cols-2">
           <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brands/arbitrum-full.png" alt="Arbitrum" className="mb-8 h-10 w-auto" />
             <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Built on Arbitrum</h2>
             <p className="mt-5 text-lg leading-relaxed text-white/75">
               Every user gets a personal USDC deposit address on Arbitrum One. Low fees and deep native USDC liquidity mean a
@@ -136,11 +138,19 @@ export default function Home() {
             <div className="mt-8 grid grid-cols-2 gap-4 text-sm">
               <div className="rounded-2xl bg-white/5 p-4">
                 <p className="text-white/55">Deposits and payouts</p>
-                <p className="mt-1 font-medium text-arb">Arbitrum One</p>
+                <p className="mt-2 flex items-center gap-2 font-medium">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brands/arbitrum-mark.png" alt="" className="h-5 w-auto" />
+                  Arbitrum One
+                </p>
               </div>
               <div className="rounded-2xl bg-white/5 p-4">
                 <p className="text-white/55">Deposit tokens</p>
-                <p className="mt-1 font-medium">Robinhood Chain</p>
+                <p className="mt-2 flex items-center gap-2 font-medium">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brands/robinhood-white.png" alt="Robinhood" className="h-4 w-auto" />
+                  Chain
+                </p>
               </div>
             </div>
           </div>

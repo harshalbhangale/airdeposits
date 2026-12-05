@@ -198,7 +198,7 @@ function Receipt({ bank, amount, apy, term, maturity }: { bank: string; amount: 
       </dl>
       <div className="mt-5 flex items-center justify-between border-t border-dashed border-line pt-4 text-xs text-ink-faint">
         <span>Held in your name</span>
-        <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-arb" />Receipt on Arbitrum</span>
+        <span className="flex items-center gap-1.5">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/brands/arbitrum-mark.png" alt="" className="h-3.5 w-auto" />Receipt on Arbitrum</span>
       </div>
     </div>
   );

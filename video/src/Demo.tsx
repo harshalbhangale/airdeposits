@@ -18,17 +18,12 @@ export const TOTAL = 1470;
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-const Logo: React.FC<{ size: number; draw?: number; dark?: boolean }> = ({ size, draw = 1, dark }) => {
-  const stroke = dark ? "#fff" : C.ink;
-  const len = 40;
-  return (
-    <svg width={size} height={size} viewBox="0 0 26 26">
-      <circle cx="13" cy="13" r="12" fill="none" stroke={stroke} strokeWidth="1.5" strokeDasharray={76} strokeDashoffset={76 * (1 - draw)} />
-      <path d="M6 15.5c2.4-3 4.6-3 7 0s4.6 3 7 0" fill="none" stroke={dark ? "#5FD3A8" : C.engrave} strokeWidth="1.8" strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - draw)} />
-      <path d="M6 10.5c2.4-3 4.6-3 7 0s4.6 3 7 0" fill="none" stroke={stroke} strokeWidth="1.5" strokeLinecap="round" opacity=".5" strokeDasharray={len} strokeDashoffset={len * (1 - draw)} />
-    </svg>
-  );
-};
+const Logo: React.FC<{ size: number; draw?: number; dark?: boolean }> = ({ size, draw = 1 }) => (
+  <Img
+    src={staticFile("airdeposits-icon.png")}
+    style={{ width: size, height: size, transform: `scale(${0.6 + 0.4 * draw}) rotate(${(1 - draw) * -8}deg)`, opacity: Math.min(1, draw * 1.6), boxShadow: `0 ${20 * draw}px ${50 * draw}px -20px rgba(91,46,255,.55)`, borderRadius: size * 0.235 }}
+  />
+);
 
 const Caption: React.FC<{ text: string; from: number; to: number; dark?: boolean }> = ({ text, from, to, dark }) => {
   const f = useCurrentFrame();
@@ -198,48 +193,49 @@ const App: React.FC = () => (
     <Browser
       url="airdeposits.xyz/app"
       shots={[
-        { src: "app_funded.png", from: 0, to: 70 },
-        { src: "app_select.png", from: 70, to: 150 },
-        { src: "app_depositing.png", from: 150, to: 180 },
-        { src: "app_deposited.png", from: 180, to: 300 },
+        { src: "dash_funded.png", from: 0, to: 55 },
+        { src: "sheet_bank.png", from: 55, to: 115 },
+        { src: "sheet_amount.png", from: 115, to: 165 },
+        { src: "sheet_review.png", from: 165, to: 215 },
+        { src: "sheet_confirming.png", from: 215, to: 235 },
+        { src: "sheet_done.png", from: 235, to: 300 },
       ]}
       cam={[
         { at: 0, x: 0, y: 0, z: 1.0 },
-        { at: 60, x: -280, y: 60, z: 1.45 },
-        { at: 150, x: -280, y: 140, z: 1.5 },
-        { at: 185, x: 0, y: 0, z: 1.05 },
-        { at: 230, x: 300, y: -40, z: 1.55 },
-        { at: 300, x: 300, y: -40, z: 1.6 },
+        { at: 45, x: -60, y: -160, z: 1.25 },
+        { at: 70, x: 560, y: -300, z: 1.95 },
+        { at: 115, x: 560, y: -280, z: 2.0 },
+        { at: 135, x: 560, y: -240, z: 2.0 },
+        { at: 180, x: 560, y: -130, z: 1.95 },
+        { at: 225, x: 560, y: -130, z: 1.95 },
+        { at: 255, x: 560, y: -110, z: 2.05 },
+        { at: 300, x: 560, y: -110, z: 2.1 },
       ]}
     />
-    <Caption text="Deposit USDC on Arbitrum." from={8} to={150} />
-    <Caption text="Booked in your name. Receipt in your wallet." from={190} to={295} />
+    <Caption text="Pick a bank. Deposit USDC on Arbitrum." from={8} to={160} />
+    <Caption text="Booked in your name. Receipt in your wallet." from={240} to={298} />
   </>
 );
 
-const Payout: React.FC = () => {
-  const f = useCurrentFrame();
-  const flash = 0;
-  return (
-    <>
-      <Browser
-        url="airdeposits.xyz/app"
-        shots={[
-          { src: "app_matured.png", from: 0, to: 70 },
-          { src: "app_withdrawn.png", from: 70, to: 180 },
-        ]}
-        cam={[
-          { at: 0, x: 300, y: -40, z: 1.55 },
-          { at: 60, x: 300, y: -20, z: 1.6 },
-          { at: 80, x: -150, y: -220, z: 1.8 },
-          { at: 180, x: -150, y: -220, z: 1.9 },
-        ]}
-      />
-      <AbsoluteFill style={{ background: C.engraveTint, opacity: flash, mixBlendMode: "multiply" }} />
-      <Caption text="Principal + interest, back in your wallet." from={10} to={175} />
-    </>
-  );
-};
+const Payout: React.FC = () => (
+  <>
+    <Browser
+      url="airdeposits.xyz/app"
+      shots={[
+        { src: "dash_cd.png", from: 0, to: 55 },
+        { src: "dash_matured.png", from: 55, to: 100 },
+        { src: "dash_withdrawn.png", from: 100, to: 180 },
+      ]}
+      cam={[
+        { at: 0, x: 100, y: 140, z: 1.5 },
+        { at: 90, x: 160, y: 140, z: 1.65 },
+        { at: 112, x: 120, y: -210, z: 1.25 },
+        { at: 180, x: 120, y: -210, z: 1.3 },
+      ]}
+    />
+    <Caption text="Principal + interest, back in your wallet." from={10} to={175} />
+  </>
+);
 
 const End: React.FC = () => {
   const f = useCurrentFrame();
@@ -255,8 +251,11 @@ const End: React.FC = () => {
         Your stablecoins, earning like it's 1994.
       </div>
       <div style={{ position: "absolute", bottom: 90, display: "flex", gap: 60, fontFamily: F.sans, fontSize: 30, color: "rgba(255,255,255,.7)", opacity: up(55) }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          Built on <Img src={staticFile("arbitrum-full.png")} style={{ height: 46 }} />
+        </span>
         <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ width: 14, height: 14, borderRadius: 7, background: C.arb }} /> Built on Arbitrum
+          Next on <Img src={staticFile("robinhood-white.png")} style={{ height: 34 }} /> <span style={{ color: "#fff" }}>Chain</span>
         </span>
         <span style={{ color: "#fff" }}>airdeposits.xyz</span>
       </div>
