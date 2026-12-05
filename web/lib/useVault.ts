@@ -17,7 +17,10 @@ export type Position = {
   maturity: number; // unix seconds
 };
 
+export type Activity = { id: number; kind: "faucet" | "deposit" | "redeem" | "break"; bank?: string; amount: number; at: number };
+
 export type Vault = {
+  activity: Activity[];
   mode: "live" | "demo";
   ready: boolean;
   products: Product[];
@@ -34,14 +37,14 @@ export type Vault = {
 };
 
 const DEMO_PRODUCTS: Product[] = [
-  { id: 0, bank: "US partner bank", apyBps: 480, termDays: 365, minAmount: 10, active: true },
-  { id: 1, bank: "UAE partner bank", apyBps: 510, termDays: 365, minAmount: 10, active: true },
-  { id: 2, bank: "US partner bank", apyBps: 455, termDays: 180, minAmount: 10, active: true },
-  { id: 3, bank: "EU partner bank", apyBps: 340, termDays: 90, minAmount: 10, active: true },
+  { id: 0, bank: "Morgan Stanley", apyBps: 480, termDays: 365, minAmount: 10, active: true },
+  { id: 1, bank: "FV Bank", apyBps: 510, termDays: 365, minAmount: 10, active: true },
+  { id: 2, bank: "Morgan Stanley", apyBps: 455, termDays: 180, minAmount: 10, active: true },
+  { id: 3, bank: "FV Bank", apyBps: 420, termDays: 90, minAmount: 10, active: true },
 ];
 
 const DEMO_KEY = "airdeposits-demo-v1";
-type DemoState = { balance: number; positions: Position[]; nextId: number };
+type DemoState = { balance: number; positions: Position[]; nextId: number; activity?: Activity[] };
 
 function loadDemo(): DemoState {
   try {
@@ -86,8 +89,14 @@ function useDemoVault(): Vault {
       }, 900);
     });
 
+  const log = (s: DemoState, a: Omit<Activity, "id" | "at">): Activity[] => [
+    { ...a, id: (s.activity?.[0]?.id ?? 0) + 1, at: now() },
+    ...(s.activity ?? []),
+  ].slice(0, 20);
+
   return {
     mode: "demo",
+    activity: state.activity ?? [],
     ready,
     products: DEMO_PRODUCTS,
     positions: state.positions,
@@ -97,7 +106,7 @@ function useDemoVault(): Vault {
     clearError: () => setError(null),
     faucet: async () => {
       await wait("faucet");
-      update((s) => ({ ...s, balance: s.balance + 10_000 }));
+      update((s) => ({ ...s, balance: s.balance + 10_000, activity: log(s, { kind: "faucet", amount: 10_000 }) }));
     },
     deposit: async (productId, amount) => {
       const p = DEMO_PRODUCTS[productId];
@@ -105,6 +114,7 @@ function useDemoVault(): Vault {
       if (amount < p.minAmount) return setError(`The minimum for this deposit is ${p.minAmount} USDC.`);
       await wait("deposit");
       update((s) => ({
+        activity: log(s, { kind: "deposit", bank: p.bank, amount }),
         balance: s.balance - amount,
         nextId: s.nextId + 1,
         positions: [
@@ -117,13 +127,13 @@ function useDemoVault(): Vault {
       const pos = state.positions.find((x) => x.id === id);
       if (!pos) return;
       await wait(`redeem-${id}`);
-      update((s) => ({ ...s, balance: s.balance + pos.principal + interestOf(pos), positions: s.positions.filter((x) => x.id !== id) }));
+      update((s) => ({ ...s, activity: log(s, { kind: "redeem", bank: pos.bank, amount: pos.principal + interestOf(pos) }), balance: s.balance + pos.principal + interestOf(pos), positions: s.positions.filter((x) => x.id !== id) }));
     },
     breakEarly: async (id) => {
       const pos = state.positions.find((x) => x.id === id);
       if (!pos) return;
       await wait(`break-${id}`);
-      update((s) => ({ ...s, balance: s.balance + pos.principal, positions: s.positions.filter((x) => x.id !== id) }));
+      update((s) => ({ ...s, activity: log(s, { kind: "break", bank: pos.bank, amount: pos.principal }), balance: s.balance + pos.principal, positions: s.positions.filter((x) => x.id !== id) }));
     },
     fastForward: (id) =>
       update((s) => ({
@@ -214,6 +224,7 @@ function useLiveVault(): Vault {
 
   return {
     mode: "live",
+    activity: [],
     ready,
     products,
     positions,

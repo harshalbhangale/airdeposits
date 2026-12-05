@@ -4,10 +4,10 @@ import { Certificate } from "@/components/Certificate";
 import { FlowDiagram } from "@/components/FlowDiagram";
 
 const RATES = [
-  { bank: "US partner bank", region: "United States", term: "12 months", apy: 4.8, min: "$1,000" },
-  { bank: "UAE partner bank", region: "United Arab Emirates", term: "12 months", apy: 5.1, min: "$10,000" },
-  { bank: "US partner bank", region: "United States", term: "6 months", apy: 4.55, min: "$1,000" },
-  { bank: "EU partner bank", region: "European Union", term: "3 months", apy: 3.4, min: "$5,000" },
+  { bank: "Morgan Stanley", region: "United States", term: "12 months", apy: 4.8, min: "$1,000" },
+  { bank: "FV Bank", region: "United States", term: "12 months", apy: 5.1, min: "$10,000" },
+  { bank: "Morgan Stanley", region: "United States", term: "6 months", apy: 4.55, min: "$1,000" },
+  { bank: "FV Bank", region: "United States", term: "3 months", apy: 4.2, min: "$5,000" },
 ];
 
 const FAQ = [
@@ -79,7 +79,7 @@ export default function Home() {
             <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Compare fixed rates</h2>
             <p className="mt-4 text-lg text-ink-soft">USDC in a wallet earns nothing. The same dollars in a bank CD earn a rate you know in advance.</p>
           </div>
-          <p className="text-sm text-ink-faint">Example rates for the testnet demo. Live rates come from partner banks.</p>
+          <p className="text-sm text-ink-faint">Rates shown are illustrative.</p>
         </div>
         <div className="mt-10 overflow-x-auto rounded-3xl border border-line bg-white">
           <table className="w-full min-w-[640px] text-left">

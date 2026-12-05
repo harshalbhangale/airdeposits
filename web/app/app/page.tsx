@@ -2,10 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import Link from "next/link";
 import { useAccount, useConnect, useDisconnect, useSwitchChain } from "wagmi";
-import { Logo } from "@/components/Nav";
-import { useVault, type Position } from "@/lib/useVault";
-import { LIVE, TARGET_CHAIN, fmtUsd, interest } from "@/lib/config";
+import { useVault, type Position, type Vault } from "@/lib/useVault";
+import { LIVE, TARGET_CHAIN, fmtUsd } from "@/lib/config";
+import { bankMeta } from "@/lib/banks";
+import { Avatar, BankLogo, Icon, Ring, Svg, ToastProvider, useToast } from "@/components/app/ui";
+import { DepositSheet } from "@/components/app/DepositSheet";
+import { Guilloche } from "@/components/Guilloche";
 
 function useNow(ms = 1000) {
   const [t, setT] = useState(() => Date.now() / 1000);
@@ -18,246 +22,377 @@ function useNow(ms = 1000) {
 
 const short = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
 const fmtDate = (s: number) => new Date(s * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+const termLabel = (d: number) => (d >= 365 ? `${Math.round(d / 365)} yr` : `${Math.round(d / 30)} mo`);
+const earnedOf = (p: Position, now: number) => (p.principal * p.apyBps * Math.max(0, Math.min(now, p.maturity) - p.start)) / (10_000 * 365 * 86_400);
+const DEMO_ADDR = "0x7a3f4c19e2b8d05a6f1e3c9b7d2a84e5f06c91c2";
+const BAR = ["#5FD3A8", "#28A0F0", "#C7D5E0"];
 
-function WalletButton() {
+function WalletPill() {
   const { address, chainId, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
-
-  if (!LIVE) {
-    return <span className="rounded-full border border-line bg-white px-4 py-2 text-sm text-ink-soft">Demo wallet</span>;
-  }
-  if (!isConnected) {
+  if (!LIVE)
+    return (
+      <span className="flex items-center gap-2.5 rounded-full border border-line bg-white py-1.5 pl-1.5 pr-4 text-sm">
+        <Avatar seed={DEMO_ADDR} />
+        <span className="num">{short(DEMO_ADDR)}</span>
+      </span>
+    );
+  if (!isConnected)
     return (
       <button className="btn-primary !py-2.5" disabled={isPending} onClick={() => connect({ connector: connectors[0], chainId: TARGET_CHAIN.id })}>
         {isPending ? "Connecting…" : "Connect wallet"}
       </button>
     );
-  }
-  if (chainId !== TARGET_CHAIN.id) {
-    return (
-      <button className="btn !py-2.5 bg-warn text-white" onClick={() => switchChain({ chainId: TARGET_CHAIN.id })}>
-        Switch to {TARGET_CHAIN.name}
-      </button>
-    );
-  }
+  if (chainId !== TARGET_CHAIN.id)
+    return <button className="btn !py-2.5 bg-warn text-white" onClick={() => switchChain({ chainId: TARGET_CHAIN.id })}>Switch to {TARGET_CHAIN.name}</button>;
   return (
-    <button className="btn-quiet !py-2.5" onClick={() => disconnect()} title="Disconnect">
-      <span className="h-2 w-2 rounded-full bg-engrave" aria-hidden="true" />
-      {short(address)}
+    <button className="flex items-center gap-2.5 rounded-full border border-line bg-white py-1.5 pl-1.5 pr-4 text-sm hover:border-ink" onClick={() => disconnect()} title="Disconnect">
+      <Avatar seed={address!} />
+      <span className="num">{short(address)}</span>
     </button>
   );
 }
 
-export default function AppPage() {
-  const v = useVault();
-  const { isConnected } = useAccount();
-  const now = useNow();
-  const canAct = !LIVE || isConnected;
-
-  const [productId, setProductId] = useState(0);
-  const [amount, setAmount] = useState("1000");
-  const product = v.products[productId];
-  const amt = Number(amount) || 0;
-  const quote = product ? interest(amt, product.apyBps, product.termDays) : 0;
-
-  const totals = useMemo(() => {
-    let principal = 0;
-    let earned = 0;
-    for (const p of v.positions) {
-      principal += p.principal;
-      const end = Math.min(now, p.maturity);
-      earned += (p.principal * p.apyBps * Math.max(0, end - p.start)) / (10_000 * 365 * 86_400);
-    }
-    const next = v.positions.filter((p) => p.maturity > now).sort((a, b) => a.maturity - b.maturity)[0];
-    return { principal, earned, next };
-  }, [v.positions, now]);
-
+function Sidebar() {
+  const items: [string, React.ReactNode, boolean][] = [
+    ["Overview", Icon.overview, true],
+    ["CDs", Icon.deposits, false],
+    ["Rates", Icon.rates, false],
+    ["Activity", Icon.activity, false],
+    ["Statements", Icon.docs, false],
+  ];
   return (
-    <main className="min-h-screen">
-      <header className="border-b border-line bg-white/70 backdrop-blur">
-        <div className="mx-auto flex max-w-page items-center justify-between px-6 py-4">
-          <Logo />
-          <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-2 rounded-full border border-line bg-white px-3 py-2 text-sm text-ink-soft sm:flex">
-              <span className="h-2 w-2 rounded-full bg-arb" aria-hidden="true" />
-              {TARGET_CHAIN.name}
-            </span>
-            <WalletButton />
-          </div>
+    <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-line bg-white px-5 py-6 lg:flex">
+      <Link href="/" className="flex items-center gap-2.5 px-2 font-display text-[19px] font-semibold tracking-tight">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <circle cx="13" cy="13" r="12" fill="none" stroke="#0E2A47" strokeWidth="1.5" />
+          <path d="M6 15.5c2.4-3 4.6-3 7 0s4.6 3 7 0" fill="none" stroke="#13795B" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M6 10.5c2.4-3 4.6-3 7 0s4.6 3 7 0" fill="none" stroke="#0E2A47" strokeWidth="1.5" strokeLinecap="round" opacity=".5" />
+        </svg>
+        Air Deposits
+      </Link>
+      <nav className="mt-10 space-y-1" aria-label="Main">
+        {items.map(([label, icon, active]) => (
+          <a key={label} href={`#${label.toLowerCase()}`} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${active ? "bg-paper font-medium text-ink" : "text-ink-soft hover:bg-paper/70 hover:text-ink"}`}>
+            <Svg d={icon} />
+            {label}
+          </a>
+        ))}
+      </nav>
+      <div className="mt-auto space-y-3">
+        <div className="rounded-2xl border border-line p-4">
+          <p className="flex items-center gap-2 text-sm font-medium"><span className="h-2 w-2 rounded-full bg-arb" />Arbitrum</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-faint">Deposits and payouts settle in USDC on Arbitrum.</p>
         </div>
-      </header>
-
-      {!LIVE && (
-        <div className="border-b border-engrave/20 bg-engrave-tint">
-          <p className="mx-auto max-w-page px-6 py-2.5 text-sm text-engrave-deep">
-            Demo mode: balances and deposits are simulated in your browser. Deploy the contracts to Arbitrum Sepolia to use a real wallet.
-          </p>
-        </div>
-      )}
-
-      <div className="mx-auto max-w-page px-6 py-10">
-        <section className="grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-4" aria-label="Summary">
-          {[
-            ["Wallet balance", fmtUsd(v.balance), "USDC"],
-            ["In CDs", fmtUsd(totals.principal), `${v.positions.length} deposit${v.positions.length === 1 ? "" : "s"}`],
-            ["Interest earned so far", fmtUsd(totals.earned, 4), "Updates every second"],
-            ["Next maturity", totals.next ? fmtDate(totals.next.maturity) : "None yet", totals.next ? fmtUsd(totals.next.principal) : "Open a deposit"],
-          ].map(([label, value, sub]) => (
-            <div key={label} className="bg-white p-6">
-              <p className="text-sm text-ink-faint">{label}</p>
-              <p className="num mt-2 font-display text-[26px] font-semibold tracking-tight">{value}</p>
-              <p className="mt-1 text-sm text-ink-faint">{sub}</p>
-            </div>
-          ))}
-        </section>
-
-        <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_1.15fr]">
-          <section aria-labelledby="open-heading" className="rounded-3xl border border-line bg-white p-7">
-            <div className="flex items-center justify-between gap-4">
-              <h1 id="open-heading" className="font-display text-2xl font-semibold">Open a deposit</h1>
-              <button className="text-sm font-medium text-engrave hover:text-engrave-deep disabled:opacity-50" disabled={!canAct || v.busy === "faucet"} onClick={v.faucet}>
-                {v.busy === "faucet" ? "Sending…" : "Get 10,000 test USDC"}
-              </button>
-            </div>
-
-            <fieldset className="mt-6">
-              <legend className="text-sm text-ink-soft">Choose a bank and term</legend>
-              <div className="mt-3 space-y-2">
-                {v.products.map((p) => (
-                  <label
-                    key={p.id}
-                    className={`flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3.5 transition-colors ${
-                      productId === p.id ? "border-ink bg-paper" : "border-line hover:border-ink-faint"
-                    }`}
-                  >
-                    <span className="flex items-center gap-3">
-                      <input type="radio" name="product" className="accent-ink" checked={productId === p.id} onChange={() => setProductId(p.id)} />
-                      <span>
-                        <span className="block font-medium">{p.bank}</span>
-                        <span className="text-sm text-ink-faint">{p.termDays >= 365 ? `${Math.round(p.termDays / 365)} year` : `${Math.round(p.termDays / 30)} months`}</span>
-                      </span>
-                    </span>
-                    <span className="num font-display text-xl font-semibold text-engrave">{(p.apyBps / 100).toFixed(2)}%</span>
-                  </label>
-                ))}
-                {!v.ready && <p className="text-sm text-ink-faint">Loading rates…</p>}
-              </div>
-            </fieldset>
-
-            <label htmlFor="amt" className="mt-6 block text-sm text-ink-soft">Amount</label>
-            <div className="mt-2 flex items-center rounded-2xl border border-line px-4 focus-within:border-ink">
-              <input
-                id="amt"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-                className="num w-full bg-transparent py-3.5 font-display text-2xl font-semibold outline-none"
-              />
-              <button className="text-sm text-ink-soft hover:text-ink" onClick={() => setAmount(String(Math.floor(v.balance)))}>Max</button>
-              <span className="ml-3 text-ink-faint">USDC</span>
-            </div>
-
-            {product && (
-              <dl className="mt-5 space-y-2 rounded-2xl bg-paper p-4 text-sm">
-                <div className="flex justify-between"><dt className="text-ink-soft">Interest at maturity</dt><dd className="num font-medium text-engrave">+{fmtUsd(quote)}</dd></div>
-                <div className="flex justify-between"><dt className="text-ink-soft">You get back</dt><dd className="num font-medium">{fmtUsd(amt + quote)}</dd></div>
-                <div className="flex justify-between"><dt className="text-ink-soft">Matures on</dt><dd className="num">{fmtDate(now + product.termDays * 86_400)}</dd></div>
-              </dl>
-            )}
-
-            <AnimatePresence>
-              {v.error && (
-                <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-4 rounded-xl bg-warn/10 px-4 py-3 text-sm text-warn" role="alert">
-                  {v.error} <button className="ml-2 underline" onClick={v.clearError}>Dismiss</button>
-                </motion.p>
-              )}
-            </AnimatePresence>
-
-            <button
-              className="btn-primary mt-6 w-full !py-4"
-              disabled={!canAct || !product || amt <= 0 || v.busy === "deposit" || v.busy === "approve"}
-              onClick={() => v.deposit(productId, amt)}
-            >
-              {!canAct ? "Connect a wallet to deposit" : v.busy === "approve" ? "Approving USDC…" : v.busy === "deposit" ? "Opening deposit…" : `Deposit ${amt ? fmtUsd(amt, 0) : ""}`}
-            </button>
-            <p className="mt-3 text-center text-xs text-ink-faint">Each deposit mints a receipt to your wallet. Breaking early returns your principal without interest.</p>
-          </section>
-
-          <section aria-labelledby="mine-heading">
-            <h2 id="mine-heading" className="font-display text-2xl font-semibold">Your deposits</h2>
-            {v.positions.length === 0 ? (
-              <div className="mt-5 rounded-3xl border border-dashed border-line p-10 text-center">
-                <p className="font-medium">No deposits yet</p>
-                <p className="mt-1 text-sm text-ink-soft">Get test USDC, pick a bank and term, then open your first deposit.</p>
-              </div>
-            ) : (
-              <ul className="mt-5 space-y-4">
-                <AnimatePresence initial={false}>
-                  {v.positions.map((p) => (
-                    <PositionRow key={p.id} p={p} now={now} v={v} />
-                  ))}
-                </AnimatePresence>
-              </ul>
-            )}
-          </section>
-        </div>
+        <a href="https://t.me/Buddyharshal" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-ink-soft hover:text-ink">
+          <Svg d={Icon.help} /> Help
+        </a>
       </div>
-    </main>
+    </aside>
   );
 }
 
-function PositionRow({ p, now, v }: { p: Position; now: number; v: ReturnType<typeof useVault> }) {
-  const total = p.maturity - p.start;
-  const progress = Math.min(1, Math.max(0, (now - p.start) / total));
-  const matured = now >= p.maturity;
-  const earned = (p.principal * p.apyBps * Math.max(0, Math.min(now, p.maturity) - p.start)) / (10_000 * 365 * 86_400);
-  const daysLeft = Math.max(0, Math.ceil((p.maturity - now) / 86_400));
+function Portfolio({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => void }) {
+  const toast = useToast();
+  const inCds = v.positions.reduce((a, p) => a + p.principal, 0);
+  const earned = v.positions.reduce((a, p) => a + earnedOf(p, now), 0);
+  const total = v.balance + inCds + earned;
+  const perDay = v.positions.reduce((a, p) => a + (now < p.maturity ? (p.principal * p.apyBps) / 10_000 / 365 : 0), 0);
+  const avgApy = inCds ? v.positions.reduce((a, p) => a + p.apyBps * p.principal, 0) / inCds / 100 : 0;
+  const next = v.positions.filter((p) => p.maturity > now).sort((a, b) => a.maturity - b.maturity)[0];
+  const byBank = useMemo(() => {
+    const m = new Map<string, number>();
+    v.positions.forEach((p) => m.set(p.bank, (m.get(p.bank) ?? 0) + p.principal));
+    return Array.from(m.entries());
+  }, [v.positions]);
 
   return (
-    <motion.li
-      layout
-      initial={{ opacity: 0, y: -8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, height: 0, marginTop: 0 }}
-      className="overflow-hidden rounded-3xl border border-line bg-white p-6"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <section className="relative overflow-hidden rounded-[28px] bg-ink p-8 text-white sm:p-10" aria-label="Portfolio">
+      <Guilloche className="pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] text-white opacity-[0.12]" />
+      <div className="relative flex flex-wrap items-start justify-between gap-8">
         <div>
-          <p className="text-sm text-ink-faint">Receipt #{p.id} · {p.bank}</p>
-          <p className="num mt-1 font-display text-2xl font-semibold">{fmtUsd(p.principal)}</p>
+          <p className="text-sm text-white/60">Total value</p>
+          <p className="num mt-2 font-display text-[52px] font-semibold leading-none tracking-tight sm:text-[64px]">{fmtUsd(total)}</p>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/70">
+            <span className="rounded-full bg-[#5FD3A8]/15 px-2.5 py-1 font-medium text-[#5FD3A8]">+{fmtUsd(earned, 4)}</span>
+            interest earned{perDay > 0 && <span className="text-white/50">· {fmtUsd(perDay)} a day</span>}
+          </p>
         </div>
-        <div className="text-right">
-          <p className="num font-display text-xl font-semibold text-engrave">{(p.apyBps / 100).toFixed(2)}%</p>
-          <p className="text-sm text-ink-faint">{matured ? "Matured" : `${daysLeft} days left`}</p>
-        </div>
-      </div>
-      <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Time to maturity">
-        <div className="h-full rounded-full bg-engrave" style={{ width: `${progress * 100}%` }} />
-      </div>
-      <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm">
-        <span className="text-ink-soft">Earned <span className="num font-medium text-ink">{fmtUsd(earned, 4)}</span></span>
-        <span className="text-ink-soft">Matures {fmtDate(p.maturity)}</span>
-      </div>
-      <div className="mt-5 flex flex-wrap gap-2">
-        {matured ? (
-          <button className="btn-primary !py-2.5" disabled={v.busy === `redeem-${p.id}`} onClick={() => v.redeem(p.id)}>
-            {v.busy === `redeem-${p.id}` ? "Withdrawing…" : "Withdraw principal + interest"}
+        <div className="flex gap-3">
+          <button
+            className="btn border border-white/25 !py-3 text-white hover:border-white"
+            disabled={v.busy === "faucet"}
+            onClick={async () => {
+              await v.faucet();
+              toast({ title: "10,000 USDC added", body: "Test USDC is in your wallet." });
+            }}
+          >
+            {v.busy === "faucet" ? "Adding…" : "Add USDC"}
           </button>
-        ) : (
-          <>
-            <button className="btn-quiet !py-2.5" disabled={v.busy === `break-${p.id}`} onClick={() => v.breakEarly(p.id)}>
-              {v.busy === `break-${p.id}` ? "Breaking…" : "Break early"}
-            </button>
-            {v.fastForward && (
-              <button className="btn !py-2.5 text-ink-soft hover:text-ink" onClick={() => v.fastForward!(p.id)}>
-                Skip to maturity (demo)
-              </button>
-            )}
-          </>
-        )}
+          <button className="btn bg-white !py-3 text-ink hover:bg-engrave-tint" onClick={onOpen}>Open a CD</button>
+        </div>
       </div>
-    </motion.li>
+
+      <dl className="relative mt-10 grid grid-cols-2 gap-6 border-t border-white/10 pt-6 sm:grid-cols-4">
+        {[
+          ["Wallet", fmtUsd(v.balance), "USDC, ready to deposit"],
+          ["In CDs", fmtUsd(inCds), `${v.positions.length} active`],
+          ["Average rate", inCds ? `${avgApy.toFixed(2)}%` : "—", "Fixed, weighted"],
+          ["Next payout", next ? fmtDate(next.maturity) : "—", "Principal + interest"],
+        ].map(([k, val, sub]) => (
+          <div key={k}>
+            <dt className="text-sm text-white/55">{k}</dt>
+            <dd className="num mt-1 font-display text-2xl font-semibold">{val}</dd>
+            <dd className="text-xs text-white/45">{sub}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {byBank.length > 0 && (
+        <div className="relative mt-8">
+          <div className="flex h-2 overflow-hidden rounded-full bg-white/10">
+            {byBank.map(([b, amt], i) => (
+              <motion.div key={b} initial={{ width: 0 }} animate={{ width: `${(amt / inCds) * 100}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} style={{ background: BAR[i % 3] }} />
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-5 text-xs text-white/65">
+            {byBank.map(([b, amt], i) => (
+              <span key={b} className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full" style={{ background: BAR[i % 3] }} />
+                {bankMeta(b).name} · {Math.round((amt / inCds) * 100)}%
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Rates({ v, onPick }: { v: Vault; onPick: (id: number) => void }) {
+  const best = Math.max(0, ...v.products.map((p) => p.apyBps));
+  return (
+    <section id="rates" aria-labelledby="rates-h">
+      <div className="flex items-end justify-between">
+        <h2 id="rates-h" className="font-display text-xl font-semibold">Today’s rates</h2>
+        <p className="text-xs text-ink-faint">Rates shown are illustrative</p>
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {v.products.map((p) => (
+          <button key={p.id} onClick={() => onPick(p.id)} className="group relative rounded-3xl border border-line bg-white p-5 text-left transition-all hover:-translate-y-0.5 hover:border-ink-faint hover:shadow-[0_24px_50px_-30px_rgba(14,42,71,.45)]">
+            {p.apyBps === best && <span className="absolute right-4 top-4 rounded-full bg-engrave-tint px-2.5 py-1 text-[11px] font-medium text-engrave-deep">Best rate</span>}
+            <BankLogo name={p.bank} size={44} />
+            <p className="mt-4 font-medium">{bankMeta(p.bank).name}</p>
+            <p className="text-sm text-ink-faint">{termLabel(p.termDays)} CD · min {fmtUsd(p.minAmount, 0)}</p>
+            <div className="mt-5 flex items-end justify-between">
+              <p className="num font-display text-[34px] font-semibold leading-none text-engrave">
+                {(p.apyBps / 100).toFixed(2)}
+                <span className="text-lg">%</span>
+              </p>
+              <span className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-soft transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-white" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => void }) {
+  const toast = useToast();
+  return (
+    <section id="cds" aria-labelledby="cds-h" className="rounded-3xl border border-line bg-white">
+      <div className="flex items-center justify-between px-6 pb-2 pt-6">
+        <h2 id="cds-h" className="font-display text-xl font-semibold">Your CDs</h2>
+        <span className="text-sm text-ink-faint">{v.positions.length} active</span>
+      </div>
+      {v.positions.length === 0 ? (
+        <div className="px-6 pb-10 pt-6 text-center">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-paper text-ink-soft"><Svg d={Icon.deposits} size={26} /></div>
+          <p className="mt-4 font-medium">No CDs yet</p>
+          <p className="mt-1 text-sm text-ink-soft">Pick a bank and term to put your USDC to work.</p>
+          <button className="btn-primary mt-5 !py-2.5" onClick={onOpen}>Open a CD</button>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] whitespace-nowrap text-left text-sm">
+            <thead className="text-ink-faint">
+              <tr className="border-b border-line">
+                <th className="px-6 py-3 font-normal">Bank</th>
+                <th className="px-3 py-3 font-normal">Principal</th>
+                <th className="px-3 py-3 font-normal">Rate</th>
+                <th className="px-3 py-3 font-normal">Earned</th>
+                <th className="px-3 py-3 font-normal">Matures</th>
+                <th className="px-6 py-3 text-right font-normal"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody className="num">
+              <AnimatePresence initial={false}>
+                {v.positions.map((p) => {
+                  const prog = Math.min(1, Math.max(0, (now - p.start) / (p.maturity - p.start)));
+                  const matured = now >= p.maturity;
+                  const days = Math.max(0, Math.ceil((p.maturity - now) / 86_400));
+                  return (
+                    <motion.tr key={p.id} layout initial={{ opacity: 0, backgroundColor: "#D6ECE4" }} animate={{ opacity: 1, backgroundColor: "#FFFFFF" }} exit={{ opacity: 0 }} transition={{ duration: 1.2 }} className="border-b border-line last:border-0">
+                      <td className="px-6 py-4">
+                        <span className="flex items-center gap-3">
+                          <BankLogo name={p.bank} size={36} />
+                          <span>
+                            <span className="block font-medium">{bankMeta(p.bank).name}</span>
+                            <span className="text-xs text-ink-faint">Receipt #{p.id} · {termLabel(Math.round((p.maturity - p.start) / 86_400))}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td className="px-3 py-4 font-medium">{fmtUsd(p.principal)}</td>
+                      <td className="px-3 py-4 text-engrave">{(p.apyBps / 100).toFixed(2)}%</td>
+                      <td className="px-3 py-4">+{fmtUsd(earnedOf(p, now), 4)}</td>
+                      <td className="px-3 py-4">
+                        <span className="flex items-center gap-3">
+                          <Ring value={prog} size={34} done={matured} />
+                          <span>
+                            <span className="block">{fmtDate(p.maturity)}</span>
+                            <span className={`text-xs ${matured ? "font-medium text-engrave" : "text-ink-faint"}`}>{matured ? "Ready to withdraw" : `${days} days left`}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        {matured ? (
+                          <button
+                            className="btn-primary !px-4 !py-2 text-sm"
+                            disabled={v.busy === `redeem-${p.id}`}
+                            onClick={async () => {
+                              const total = p.principal + earnedOf(p, now);
+                              await v.redeem(p.id);
+                              toast({ title: "Withdrawn to your wallet", body: `${fmtUsd(total)} USDC, principal plus interest.` });
+                            }}
+                          >
+                            {v.busy === `redeem-${p.id}` ? "Withdrawing…" : "Withdraw"}
+                          </button>
+                        ) : (
+                          <span className="inline-flex gap-1">
+                            {v.fastForward && (
+                              <button className="rounded-full px-3 py-2 text-xs text-ink-faint hover:bg-paper hover:text-ink" onClick={() => v.fastForward!(p.id)} title="Testnet only">
+                                Simulate maturity
+                              </button>
+                            )}
+                            <button
+                              className="btn-quiet !px-4 !py-2 text-sm"
+                              disabled={v.busy === `break-${p.id}`}
+                              onClick={async () => {
+                                await v.breakEarly(p.id);
+                                toast({ title: "CD closed early", body: `${fmtUsd(p.principal)} returned to your wallet.` });
+                              }}
+                            >
+                              {v.busy === `break-${p.id}` ? "Closing…" : "Withdraw early"}
+                            </button>
+                          </span>
+                        )}
+                      </td>
+                    </motion.tr>
+                  );
+                })}
+              </AnimatePresence>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ActivityList({ v }: { v: Vault }) {
+  const label = { faucet: "USDC added", deposit: "CD opened", redeem: "CD paid out", break: "CD closed early" } as const;
+  const sign = { faucet: "+", deposit: "−", redeem: "+", break: "+" } as const;
+  return (
+    <section id="activity" aria-labelledby="act-h" className="rounded-3xl border border-line bg-white p-6">
+      <h2 id="act-h" className="font-display text-xl font-semibold">Activity</h2>
+      {v.activity.length === 0 ? (
+        <p className="mt-4 text-sm text-ink-soft">Deposits and payouts will show here.</p>
+      ) : (
+        <ul className="mt-4 space-y-1">
+          {v.activity.slice(0, 6).map((a) => (
+            <motion.li key={a.id} layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-paper">
+              {a.bank ? <BankLogo name={a.bank} size={32} /> : <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#E7F1FB] text-xs font-semibold text-arb">$</span>}
+              <span className="flex-1">
+                <span className="block text-sm font-medium">{label[a.kind]}</span>
+                <span className="text-xs text-ink-faint">
+                  {a.bank ? bankMeta(a.bank).name : "Arbitrum"} · {new Date(a.at * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                </span>
+              </span>
+              <span className={`num text-sm font-medium ${sign[a.kind] === "+" ? "text-engrave" : "text-ink"}`}>
+                {sign[a.kind]}
+                {fmtUsd(a.amount)}
+              </span>
+            </motion.li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Dashboard() {
+  const v = useVault();
+  const now = useNow();
+  const [sheet, setSheet] = useState(false);
+  const [pick, setPick] = useState(0);
+  const [greet, setGreet] = useState({ hello: "Welcome back", date: "" });
+  useEffect(() => {
+    const h = new Date().getHours();
+    setGreet({
+      hello: h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening",
+      date: new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" }),
+    });
+  }, []);
+  const open = (id = pick) => {
+    setPick(id);
+    setSheet(true);
+  };
+
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar />
+      <main className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 border-b border-line bg-paper/80 backdrop-blur">
+          <div className="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-4 lg:px-10">
+            <div>
+              <p className="font-display text-lg font-semibold">{greet.hello}</p>
+              <p className="text-sm text-ink-faint">{greet.date}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-sm text-ink-soft sm:flex">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-arb opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-arb" />
+                </span>
+                Arbitrum
+              </span>
+              <WalletPill />
+            </div>
+          </div>
+        </header>
+        <div className="mx-auto max-w-[1200px] space-y-8 px-6 py-8 lg:px-10">
+          <Portfolio v={v} now={now} onOpen={() => open()} />
+          <Rates v={v} onPick={(id) => open(id)} />
+          <div className="grid gap-8 min-[1800px]:grid-cols-[1.6fr_1fr]">
+            <Positions v={v} now={now} onOpen={() => open()} />
+            <ActivityList v={v} />
+          </div>
+        </div>
+      </main>
+      <DepositSheet open={sheet} onClose={() => setSheet(false)} v={v} initialProduct={pick} />
+    </div>
+  );
+}
+
+export default function AppPage() {
+  return (
+    <ToastProvider>
+      <Dashboard />
+    </ToastProvider>
   );
 }
