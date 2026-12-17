@@ -2,6 +2,7 @@ import { http, createConfig, injected } from "wagmi";
 import { arbitrumSepolia } from "wagmi/chains";
 import { defineChain, type Chain } from "viem";
 import deployments from "./deployments.json";
+import stellar from "./stellar.json";
 
 export const robinhoodTestnet = defineChain({
   id: 46630,
@@ -16,30 +17,60 @@ export type Deployment = { usdc: `0x${string}`; vault: `0x${string}`; block: num
 export const DEPLOYMENTS = deployments as unknown as Record<string, Deployment>;
 
 export type NetInfo = {
+  kind: "evm" | "stellar";
   chain: Chain;
   label: string;
   logo: string;
   explorer: string;
   faucet: string;
   deployment?: Deployment;
+  vaultUrl?: string;
+  txUrl: (hash: string) => string;
 };
+
+// Stellar has no EVM chain id; this id only keys the network switch.
+export const stellarTestnet = defineChain({
+  id: 1_480_001,
+  name: "Stellar Testnet",
+  nativeCurrency: { name: "Lumen", symbol: "XLM", decimals: 7 },
+  rpcUrls: { default: { http: [stellar.rpc] } },
+  testnet: true,
+});
+const SX = "https://stellar.expert/explorer/testnet";
 
 export const NETWORKS: NetInfo[] = [
   {
+    kind: "stellar",
+    chain: stellarTestnet,
+    label: "Stellar",
+    logo: "/brands/stellar-mark.svg",
+    explorer: SX,
+    faucet: "https://laboratory.stellar.org/#account-creator?network=test",
+    deployment: { usdc: stellar.usdc as `0x${string}`, vault: stellar.vault as `0x${string}`, block: 0 },
+    vaultUrl: `${SX}/contract/${stellar.vault}`,
+    txUrl: (h) => `${SX}/tx/${h}`,
+  },
+  {
+    kind: "evm",
     chain: arbitrumSepolia,
     label: "Arbitrum Sepolia",
     logo: "/brands/arbitrum-mark.png",
     explorer: "https://sepolia.arbiscan.io",
     faucet: "https://www.alchemy.com/faucets/arbitrum-sepolia",
     deployment: DEPLOYMENTS[String(arbitrumSepolia.id)],
+    vaultUrl: `https://sepolia.arbiscan.io/address/${DEPLOYMENTS[String(arbitrumSepolia.id)]?.vault}`,
+    txUrl: (h) => `https://sepolia.arbiscan.io/tx/${h}`,
   },
   {
+    kind: "evm",
     chain: robinhoodTestnet,
     label: "Robinhood Chain",
     logo: "/brands/robinhood-mark.png",
     explorer: "https://explorer.testnet.chain.robinhood.com",
     faucet: "https://faucet.testnet.chain.robinhood.com",
     deployment: DEPLOYMENTS[String(robinhoodTestnet.id)],
+    vaultUrl: `https://explorer.testnet.chain.robinhood.com/address/${DEPLOYMENTS[String(robinhoodTestnet.id)]?.vault}`,
+    txUrl: (h) => `https://explorer.testnet.chain.robinhood.com/tx/${h}`,
   },
 ];
 

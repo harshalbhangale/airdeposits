@@ -1,0 +1,9 @@
+{
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "passphrase": "Test SDF Network ; September 2015",
+  "vault": "CCEBNIFA5NLTAK5NEG6KUUP33A5PJID6Z5ZHKC2ELKHJCMM6X7MNXLNB",
+  "usdc": "CA3EAE2HRHKUT24T57BW7RD7U2MUQ2YRVRDKU3B7D7QZAVVJASBN5CU4",
+  "admin": "GDNGLYAQLBBZWXOE4AF2BNSPGMA7VOJJ2BMSNLFCSXOSK6GO75JKH2MO",
+  "deployLedger": 6300800
+}

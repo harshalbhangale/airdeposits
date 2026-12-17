@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAccount, useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { useVault, type Position, type Vault } from "@/lib/useVault";
 import { LIVE, NETWORKS, type NetInfo, fmtUsd } from "@/lib/config";
+import { useStellarWallet } from "@/lib/stellarWallet";
 import { bankMeta } from "@/lib/banks";
 import { Avatar, BankLogo, Icon, Ring, Svg, ToastProvider, useToast } from "@/components/app/ui";
 import { DepositSheet } from "@/components/app/DepositSheet";
@@ -27,7 +28,32 @@ const earnedOf = (p: Position, now: number) => (p.principal * p.apyBps * Math.ma
 const DEMO_ADDR = "0x7a3f4c19e2b8d05a6f1e3c9b7d2a84e5f06c91c2";
 const BAR = ["#CCFF00", "#FFFFFF", "#5A5A5A"];
 
+function StellarPill() {
+  const w = useStellarWallet();
+  const [err, setErr] = useState<string | null>(null);
+  if (!w.address)
+    return (
+      <span className="flex items-center gap-3">
+        {err && <span className="hidden max-w-[260px] text-right text-xs text-warn md:block">{err}</span>}
+        <button className="btn-primary !py-2.5" disabled={w.connecting} onClick={() => { setErr(null); w.connect().catch((e) => setErr(e.message)); }}>
+          {w.connecting ? "Connecting…" : "Connect Freighter"}
+        </button>
+      </span>
+    );
+  return (
+    <button className="flex items-center gap-2.5 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-4 text-sm hover:border-ink" onClick={w.disconnect} title="Disconnect">
+      <Avatar seed={w.address} />
+      <span className="num">{w.address.slice(0, 4)}…{w.address.slice(-4)}</span>
+    </button>
+  );
+}
+
 function WalletPill({ net }: { net: NetInfo }) {
+  if (net.kind === "stellar") return <StellarPill />;
+  return <EvmPill net={net} />;
+}
+
+function EvmPill({ net }: { net: NetInfo }) {
   const { address, chainId, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
@@ -117,9 +143,9 @@ function Sidebar({ net }: { net: NetInfo }) {
             <img src={net.logo} alt="" className="h-4 w-auto" />
             {net.label}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-ink-faint">Testnet preview. Deposits settle in test USDC on {net.label}. The Stellar version is in progress.</p>
-          {net.deployment && (
-            <a className="mt-2 block text-xs font-medium text-engrave hover:underline" href={`${net.explorer}/address/${net.deployment.vault}`} target="_blank" rel="noreferrer">
+          <p className="mt-1 text-xs leading-relaxed text-ink-faint">{net.kind === "stellar" ? "Testnet. Deposits settle in test USDC on Stellar, through our Soroban vault." : `Testnet. Deposits settle in test USDC on ${net.label}.`}</p>
+          {net.vaultUrl && (
+            <a className="mt-2 block text-xs font-medium text-engrave hover:underline" href={net.vaultUrl} target="_blank" rel="noreferrer">
               View vault contract
             </a>
           )}
@@ -344,7 +370,7 @@ function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
 
 function ActivityList({ v }: { v: Vault }) {
   const Row = ({ tx, children }: { tx?: string; children: React.ReactNode }) =>
-    tx ? <a href={`${v.net.explorer}/tx/${tx}`} target="_blank" rel="noreferrer" className="contents">{children}</a> : <>{children}</>;
+    tx ? <a href={v.net.txUrl(tx)} target="_blank" rel="noreferrer" className="contents">{children}</a> : <>{children}</>;
   const label = { faucet: "USDC added", deposit: "CD opened", redeem: "CD paid out", break: "CD closed early" } as const;
   const sign = { faucet: "+", deposit: "−", redeem: "+", break: "+" } as const;
   return (
@@ -383,14 +409,14 @@ function Dashboard() {
   const [netId, setNetId] = useState(NETWORKS[0].chain.id);
   useEffect(() => {
     try {
-      const saved = Number(localStorage.getItem("airdeposits-net"));
+      const saved = Number(localStorage.getItem("airdeposits-net-v2"));
       if (NETWORKS.some((n) => n.chain.id === saved && n.deployment)) setNetId(saved);
     } catch {}
   }, []);
   const pickNet = (id: number) => {
     setNetId(id);
     try {
-      localStorage.setItem("airdeposits-net", String(id));
+      localStorage.setItem("airdeposits-net-v2", String(id));
     } catch {}
   };
   const net = NETWORKS.find((n) => n.chain.id === netId) ?? NETWORKS[0];

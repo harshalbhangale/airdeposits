@@ -142,9 +142,13 @@ export default function Home() {
               anchors connect it to local bank accounts, so someone in India can go from rupees to a US bank CD and back.
             </p>
             <p className="mt-4 max-w-[32rem] text-lg leading-relaxed text-ink-soft">
-              Each deposit will mint a receipt on Soroban, Stellar&rsquo;s smart contract platform, recording the amount, rate and
-              maturity date.
+              Each deposit is recorded on Soroban, Stellar&rsquo;s smart contract platform, with the amount, rate and maturity
+              date. The vault is live on Stellar testnet today.
             </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/app" className="btn-primary">Try it on Stellar testnet</Link>
+              <a href="https://stellar.expert/explorer/testnet/contract/CCEBNIFA5NLTAK5NEG6KUUP33A5PJID6Z5ZHKC2ELKHJCMM6X7MNXLNB" target="_blank" rel="noreferrer" className="btn-quiet">View the vault contract</a>
+            </div>
           </div>
           <ul className="divide-y divide-line self-center border-y border-line">
             {[

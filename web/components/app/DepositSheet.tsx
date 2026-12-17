@@ -141,7 +141,7 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
                   <Receipt bank={p.bank} amount={amt} apy={p.apyBps} term={p.termDays} maturity={maturity} net={v.net} />
                   <ul className="mt-6 space-y-3 text-sm text-ink-soft">
                     <li className="flex gap-3"><Dot />Your USDC is converted 1:1 and held in an account in your name.</li>
-                    <li className="flex gap-3"><Dot />A receipt for this CD is minted to your wallet on {v.net.label}.</li>
+                    <li className="flex gap-3"><Dot />A receipt for this CD is recorded onchain for your wallet on {v.net.label}.</li>
                     <li className="flex gap-3"><Dot />Withdraw early any time; interest for this CD is then forfeited.</li>
                   </ul>
                   {v.error && <p className="mt-5 rounded-xl bg-warn/10 px-4 py-3 text-sm text-warn" role="alert">{v.error}</p>}

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useAccount, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
 import { formatUnits, parseUnits, zeroAddress } from "viem";
 import { vaultAbi, usdcAbi } from "./abi";
-import { LIVE, type NetInfo } from "./config";
+import { LIVE, NETWORKS, type NetInfo } from "./config";
+import { useStellarVault } from "./useStellarVault";
 
 export type Product = { id: number; bank: string; apyBps: number; termDays: number; minAmount: number; active: boolean };
 export type Position = {
@@ -164,7 +165,7 @@ async function safeEvents(client: any, params: any, fromBlock: bigint) {
   }
 }
 
-function useLiveVault(net: NetInfo): Vault {
+function useLiveVault(net: NetInfo, enabled = true): Vault {
   const { address, chainId: walletChain } = useAccount();
   const { switchChainAsync } = useSwitchChain();
   const chainId = net.chain.id;
@@ -184,7 +185,7 @@ function useLiveVault(net: NetInfo): Vault {
   const from = BigInt(Math.max(0, dep.block - 5_000));
 
   const refresh = useCallback(async () => {
-    if (!client) return;
+    if (!client || !enabled) return;
     const raw = (await client.readContract({ address: vault, abi: vaultAbi, functionName: "getProducts" })) as unknown as any[];
     const prods: Product[] = raw.map((p, i) => ({
       id: i,
@@ -242,7 +243,7 @@ function useLiveVault(net: NetInfo): Vault {
     await Promise.all(blocks.map(async (b) => times.set(b, Number((await client.getBlock({ blockNumber: b })).timestamp))));
     setActivity(rows.map(({ block, idx, ...r }, i) => ({ ...r, id: i + 1, at: times.get(block) ?? now() })));
     setReady(true);
-  }, [client, address, vault, usdc, from]);
+  }, [client, address, vault, usdc, from, enabled]);
 
   useEffect(() => {
     setReady(false);
@@ -303,5 +304,9 @@ function useLiveVault(net: NetInfo): Vault {
 
 export function useVault(net: NetInfo): Vault {
   // LIVE is a build-time constant, so the hook order never changes between renders.
-  return LIVE ? useLiveVault(net) : useDemoVault(net);
+  if (!LIVE) return useDemoVault(net);
+  const evmNet = net.kind === "evm" ? net : NETWORKS.find((n) => n.kind === "evm" && n.deployment)!;
+  const evm = useLiveVault(evmNet, net.kind === "evm");
+  const st = useStellarVault(net, net.kind === "stellar");
+  return net.kind === "stellar" ? st : evm;
 }
