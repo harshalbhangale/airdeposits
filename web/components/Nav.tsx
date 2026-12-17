@@ -16,11 +16,15 @@ export function Nav() {
       <Logo />
       <nav className="hidden items-center gap-8 text-[15px] text-ink-soft md:flex">
         <a href="#how" className="hover:text-ink">How it works</a>
+        <a href="#fund" className="hover:text-ink">Add money</a>
         <a href="#rates" className="hover:text-ink">Rates</a>
         <a href="#stellar" className="hover:text-ink">Stellar</a>
         <a href="#faq" className="hover:text-ink">Questions</a>
       </nav>
-      <Link href="/app" className="btn-primary !py-2.5">Open the app</Link>
+      <div className="flex items-center gap-5">
+        <Link href="/app" className="hidden text-[15px] text-ink-soft hover:text-ink sm:block">Sign in</Link>
+        <Link href="/signup" className="btn-primary !py-2.5">Open an account</Link>
+      </div>
     </header>
   );
 }

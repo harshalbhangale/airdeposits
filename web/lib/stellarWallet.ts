@@ -32,7 +32,11 @@ export function stellarAddress() {
 
 export async function restoreStellar() {
   if (typeof window === "undefined" || address) return;
-  if (window.__AD_STELLAR_TEST__) return;
+  if (window.__AD_STELLAR_TEST__) {
+    address = window.__AD_STELLAR_TEST__.address;
+    emit();
+    return;
+  }
   try {
     const saved = localStorage.getItem(KEY);
     if (!saved) return;

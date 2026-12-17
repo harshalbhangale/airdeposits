@@ -16,6 +16,8 @@ export type Position = {
   apyBps: number;
   start: number; // unix seconds
   maturity: number; // unix seconds
+  closed?: boolean;
+  tx?: string;
 };
 
 export type Activity = { id: number; kind: "faucet" | "deposit" | "redeem" | "break"; bank?: string; amount: number; at: number; tx?: string };
@@ -27,6 +29,9 @@ export type Vault = {
   ready: boolean;
   products: Product[];
   positions: Position[];
+  /** every CD this wallet has opened, including closed ones */
+  history?: Position[];
+  address?: string | null;
   balance: number;
   busy: string | null;
   error: string | null;

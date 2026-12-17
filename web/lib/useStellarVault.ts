@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Account, Address, Contract, nativeToScVal, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import cfg from "./stellar.json";
 import type { NetInfo } from "./config";
@@ -36,6 +36,7 @@ export function useStellarVault(net: NetInfo, enabled: boolean): Vault {
   const { address } = useStellarWallet();
   const [products, setProducts] = useState<Product[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
+  const [history, setHistory] = useState<Position[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [balance, setBalance] = useState(0);
   const [ready, setReady] = useState(false);
@@ -53,6 +54,7 @@ export function useStellarVault(net: NetInfo, enabled: boolean): Vault {
     setProducts(prods);
     if (!address) {
       setPositions([]);
+      setHistory([]);
       setActivity([]);
       setBalance(0);
       setReady(true);
@@ -60,12 +62,11 @@ export function useStellarVault(net: NetInfo, enabled: boolean): Vault {
     }
     const [bal, pos] = await Promise.all([read(usdc.call("balance", addr(address))), read(vault.call("positions", addr(address)))]);
     setBalance(num(bal as bigint));
-    setPositions(
-      ((pos as any[]) ?? [])
-        .filter((p) => !p.closed)
-        .map((p) => ({ id: Number(p.id), productId: Number(p.product_id), bank: p.bank, principal: num(p.principal), apyBps: Number(p.apy_bps), start: Number(p.start), maturity: Number(p.maturity) }))
-        .sort((a, b) => b.id - a.id),
-    );
+    const all: Position[] = ((pos as any[]) ?? [])
+      .map((p) => ({ id: Number(p.id), productId: Number(p.product_id), bank: p.bank, principal: num(p.principal), apyBps: Number(p.apy_bps), start: Number(p.start), maturity: Number(p.maturity), closed: Boolean(p.closed) }))
+      .sort((a, b) => b.id - a.id);
+    setHistory(all);
+    setPositions(all.filter((p) => !p.closed));
     try {
       const latest = (await server.getLatestLedger()).sequence;
       const me = addr(address).toXDR("base64");
@@ -110,11 +111,17 @@ export function useStellarVault(net: NetInfo, enabled: boolean): Vault {
     });
   }, [refresh, enabled]);
 
+  const lock = useRef(false);
   const run = async (label: string, op: xdr.Operation) => {
+    if (lock.current) {
+      setError("Another transaction is still confirming. Try again in a few seconds.");
+      return false;
+    }
     if (!address) {
       setError("Connect your Stellar wallet first.");
       return false;
     }
+    lock.current = true;
     setBusy(label);
     setError(null);
     try {
@@ -142,6 +149,7 @@ export function useStellarVault(net: NetInfo, enabled: boolean): Vault {
       setError(friendly(e));
       return false;
     } finally {
+      lock.current = false;
       setBusy(null);
     }
   };
@@ -153,6 +161,8 @@ export function useStellarVault(net: NetInfo, enabled: boolean): Vault {
     ready,
     products,
     positions,
+    history,
+    address,
     balance,
     busy,
     error,

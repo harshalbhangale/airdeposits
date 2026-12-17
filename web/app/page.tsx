@@ -48,7 +48,7 @@ export default function Home() {
               send a bank transfer. Your money stays in an account in your own name.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/app" className="btn-primary">Try the testnet app</Link>
+              <Link href="/signup" className="btn-primary">Open an account</Link>
               <a href="#demo" className="btn-quiet">Watch the demo</a>
             </div>
             <ul className="mt-12 grid max-w-[34rem] grid-cols-3 gap-6 border-t border-line pt-6 text-sm text-ink-soft">
@@ -81,12 +81,38 @@ export default function Home() {
       <section id="how" className="border-y border-line bg-card">
         <div className="mx-auto max-w-page px-6 py-24">
           <div className="max-w-[40rem]">
-            <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Where your money goes</h2>
+            <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">How it works</h2>
             <p className="mt-4 text-lg text-ink-soft">
-              Four steps from your wallet to a bank CD, and back again at maturity. At no point does Air Deposits hold your funds.
+              From sign-up to your first payout. At no point does Air Deposits hold your funds.
             </p>
           </div>
           <FlowDiagram />
+        </div>
+      </section>
+
+      <section id="fund" className="mx-auto max-w-page px-6 py-24">
+        <div className="max-w-[40rem]">
+          <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Add money from anywhere</h2>
+          <p className="mt-4 text-lg text-ink-soft">Fund your account from a bank or from the chain your USDC already lives on.</p>
+        </div>
+        <div className="mt-12 grid gap-6 lg:grid-cols-2">
+          <div className="rounded-3xl border border-line bg-card p-8">
+            <p className="font-display text-2xl font-semibold">Bank transfer</p>
+            <p className="mt-2 text-ink-soft">Your account comes with its own account and routing numbers. Send dollars from any bank in your name.</p>
+            <div className="mt-6 flex flex-wrap gap-2">{["ACH", "Wire", "SWIFT"].map((m) => <span key={m} className="rounded-full border border-line px-4 py-1.5 text-sm">{m}</span>)}</div>
+          </div>
+          <div className="rounded-3xl border border-line bg-card p-8">
+            <p className="font-display text-2xl font-semibold">USDC, on the chain you use</p>
+            <p className="mt-2 text-ink-soft">You get a personal deposit address on each chain. USDC sent there converts 1:1 into your account.</p>
+            <ul className="mt-6 grid grid-cols-2 gap-2 text-sm">
+              {["Stellar", "Solana", "Base", "Ethereum", "Arbitrum", "Robinhood Chain"].map((c) => (
+                <li key={c} className="flex items-center justify-between rounded-xl border border-line px-3.5 py-2.5">
+                  {c}
+                  {c === "Stellar" ? <span className="rounded-full bg-lime px-2 py-0.5 text-[11px] font-semibold text-black">Live on testnet</span> : <span className="text-xs text-ink-faint">Soon</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -131,6 +157,25 @@ export default function Home() {
         </div>
       </section>
 
+      <section id="documents" className="mx-auto max-w-page px-6 pb-24">
+        <div className="max-w-[40rem]">
+          <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Paperwork, handled</h2>
+          <p className="mt-4 text-lg text-ink-soft">Every CD comes with the documents you need for your records and your taxes.</p>
+        </div>
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
+          {[
+            ["CD confirmation", "Bank, principal, fixed rate, term and maturity date, issued the moment your CD opens."],
+            ["Monthly statements", "Every deposit, CD and payout in one place, ready to print or save as PDF."],
+            ["Year-end interest statement", "Total interest earned for the year, for your tax return."],
+          ].map(([t, d]) => (
+            <div key={t} className="rounded-3xl border border-line bg-card p-7">
+              <p className="font-display text-xl font-semibold">{t}</p>
+              <p className="mt-2 text-ink-soft">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <section id="stellar" className="border-y border-line bg-card">
         <div className="mx-auto grid max-w-page gap-14 px-6 py-24 lg:grid-cols-[1fr_1.1fr]">
           <div>
@@ -146,7 +191,7 @@ export default function Home() {
               date. The vault is live on Stellar testnet today.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/app" className="btn-primary">Try it on Stellar testnet</Link>
+              <Link href="/signup" className="btn-primary">Try it on Stellar testnet</Link>
               <a href="https://stellar.expert/explorer/testnet/contract/CCEBNIFA5NLTAK5NEG6KUUP33A5PJID6Z5ZHKC2ELKHJCMM6X7MNXLNB" target="_blank" rel="noreferrer" className="btn-quiet">View the vault contract</a>
             </div>
           </div>
@@ -191,13 +236,13 @@ export default function Home() {
       <section className="mx-auto max-w-page px-6 pb-24">
         <div className="relative overflow-hidden rounded-[32px] bg-lime px-8 py-16 text-black sm:px-14">
           <h2 className="relative max-w-[36rem] font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-            Your stablecoins can earn a fixed rate today.
+            Open your account in two minutes.
           </h2>
           <p className="relative mt-4 max-w-[32rem] text-lg text-black/70">
-            Try the full deposit flow with test USDC. No real money needed.
+            Try the full flow on Stellar testnet with test USDC: sign up, add money, open a CD and collect the payout. No real money needed.
           </p>
           <div className="relative mt-8 flex flex-wrap gap-3">
-            <Link href="/app" className="btn bg-black text-white hover:bg-[#1a1a1a]">Try the testnet app</Link>
+            <Link href="/signup" className="btn bg-black text-white hover:bg-[#1a1a1a]">Open an account</Link>
             <a href="https://t.me/Buddyharshal" className="btn border border-black/30 text-black hover:border-black">
               Get early access
             </a>

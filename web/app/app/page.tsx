@@ -10,6 +10,8 @@ import { useStellarWallet } from "@/lib/stellarWallet";
 import { bankMeta } from "@/lib/banks";
 import { Avatar, BankLogo, Icon, Ring, Svg, ToastProvider, useToast } from "@/components/app/ui";
 import { DepositSheet } from "@/components/app/DepositSheet";
+import { AccountPanel, AddMoney, Documents, MaturitySheet } from "@/components/app/Flow";
+import { useProfile } from "@/lib/profile";
 import { Guilloche } from "@/components/Guilloche";
 
 function useNow(ms = 1000) {
@@ -112,14 +114,17 @@ function NetworkSwitch({ net, onChange }: { net: NetInfo; onChange: (id: number)
   );
 }
 
-function Sidebar({ net }: { net: NetInfo }) {
-  const items: [string, React.ReactNode, boolean][] = [
-    ["Overview", Icon.overview, true],
-    ["CDs", Icon.deposits, false],
-    ["Rates", Icon.rates, false],
-    ["Activity", Icon.activity, false],
-    ["Statements", Icon.docs, false],
-  ];
+type View = "overview" | "add" | "cds" | "activity" | "documents" | "account";
+const VIEWS: [View, string, React.ReactNode][] = [
+  ["overview", "Overview", Icon.overview],
+  ["add", "Add money", <path key="a" d="M12 5v14M5 12h14" />],
+  ["cds", "CDs", Icon.deposits],
+  ["activity", "Transactions", Icon.activity],
+  ["documents", "Documents", Icon.docs],
+  ["account", "Account", <path key="u" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0" />],
+];
+
+function Sidebar({ net, view, onView }: { net: NetInfo; view: View; onView: (v: View) => void }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-line bg-card px-5 py-6 lg:flex">
       <Link href="/" className="flex items-center gap-2.5 px-2 font-display text-[19px] font-semibold tracking-tight">
@@ -128,11 +133,11 @@ function Sidebar({ net }: { net: NetInfo }) {
         Air Deposits
       </Link>
       <nav className="mt-10 space-y-1" aria-label="Main">
-        {items.map(([label, icon, active]) => (
-          <a key={label} href={`#${label.toLowerCase()}`} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${active ? "bg-mist font-medium text-ink" : "text-ink-soft hover:bg-mist hover:text-ink"}`}>
+        {VIEWS.map(([key, label, icon]) => (
+          <button key={key} onClick={() => onView(key)} aria-current={view === key ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] transition-colors ${view === key ? "bg-mist font-medium text-ink" : "text-ink-soft hover:bg-mist hover:text-ink"}`}>
             <Svg d={icon} />
             {label}
-          </a>
+          </button>
         ))}
       </nav>
       <div className="mt-auto space-y-3">
@@ -158,7 +163,7 @@ function Sidebar({ net }: { net: NetInfo }) {
   );
 }
 
-function Portfolio({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => void }) {
+function Portfolio({ v, now, onOpen, onAdd }: { v: Vault; now: number; onOpen: () => void; onAdd: () => void }) {
   const toast = useToast();
   const inCds = v.positions.reduce((a, p) => a + p.principal, 0);
   const earned = v.positions.reduce((a, p) => a + earnedOf(p, now), 0);
@@ -185,16 +190,7 @@ function Portfolio({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
           </p>
         </div>
         <div className="flex gap-3">
-          <button
-            className="btn border border-white/25 !py-3 text-white hover:border-white"
-            disabled={v.busy === "faucet"}
-            onClick={async () => {
-              if ((await v.faucet()) === false) return;
-              toast({ title: "10,000 USDC added", body: "Test USDC is in your wallet." });
-            }}
-          >
-            {v.busy === "faucet" ? "Adding…" : "Add USDC"}
-          </button>
+          <button className="btn border border-white/25 !py-3 text-white hover:border-white" onClick={onAdd}>Add money</button>
           <button className="btn-primary !py-3" onClick={onOpen}>Open a CD</button>
         </div>
       </div>
@@ -266,7 +262,7 @@ function Rates({ v, onPick }: { v: Vault; onPick: (id: number) => void }) {
   );
 }
 
-function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => void }) {
+function Positions({ v, now, onOpen, onMature }: { v: Vault; now: number; onOpen: () => void; onMature: (p: Position) => void }) {
   const toast = useToast();
   return (
     <section id="cds" aria-labelledby="cds-h" className="rounded-3xl border border-line bg-card">
@@ -328,19 +324,15 @@ function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
                           <button
                             className="btn-primary !px-4 !py-2 text-sm"
                             disabled={v.busy === `redeem-${p.id}`}
-                            onClick={async () => {
-                              const total = p.principal + earnedOf(p, now);
-                              if ((await v.redeem(p.id)) === false) return;
-                              toast({ title: "Withdrawn to your wallet", body: `${fmtUsd(total)} USDC, principal plus interest.` });
-                            }}
+                            onClick={() => onMature(p)}
                           >
-                            {v.busy === `redeem-${p.id}` ? "Withdrawing…" : "Withdraw"}
+                            {v.busy === `redeem-${p.id}` ? "Paying out…" : "Collect payout"}
                           </button>
                         ) : (
                           <span className="inline-flex gap-1">
                             {v.fastForward && (
-                              <button className="rounded-full px-3 py-2 text-xs text-ink-faint hover:bg-paper hover:text-ink" onClick={() => v.fastForward!(p.id)} title="Testnet only">
-                                Simulate maturity
+                              <button className="rounded-full px-3 py-2 text-xs text-ink-faint hover:bg-paper hover:text-ink" disabled={!!v.busy} onClick={() => v.fastForward!(p.id)} title="Testnet only">
+                                {v.busy === `ff-${p.id}` ? "Simulating…" : "Simulate maturity"}
                               </button>
                             )}
                             <button
@@ -368,19 +360,19 @@ function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
   );
 }
 
-function ActivityList({ v }: { v: Vault }) {
+function ActivityList({ v, all = false }: { v: Vault; all?: boolean }) {
   const Row = ({ tx, children }: { tx?: string; children: React.ReactNode }) =>
     tx ? <a href={v.net.txUrl(tx)} target="_blank" rel="noreferrer" className="contents">{children}</a> : <>{children}</>;
   const label = { faucet: "USDC added", deposit: "CD opened", redeem: "CD paid out", break: "CD closed early" } as const;
   const sign = { faucet: "+", deposit: "−", redeem: "+", break: "+" } as const;
   return (
     <section id="activity" aria-labelledby="act-h" className="rounded-3xl border border-line bg-card p-6">
-      <h2 id="act-h" className="font-display text-xl font-semibold">Activity</h2>
+      <h2 id="act-h" className="font-display text-xl font-semibold">{all ? "Transactions" : "Recent activity"}</h2>
       {v.activity.length === 0 ? (
         <p className="mt-4 text-sm text-ink-soft">Deposits and payouts will show here.</p>
       ) : (
         <ul className="mt-4 space-y-1">
-          {v.activity.slice(0, 6).map((a) => (
+          {v.activity.slice(0, all ? 50 : 6).map((a) => (
             <motion.li key={a.tx ?? a.id} layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="rounded-xl hover:bg-paper">
               <Row tx={a.tx}>
               <span className="flex items-center gap-3 px-2 py-2.5">
@@ -424,6 +416,21 @@ function Dashboard() {
   const now = useNow();
   const [sheet, setSheet] = useState(false);
   const [pick, setPick] = useState(0);
+  const profile = useProfile();
+  const [view, setViewState] = useState<View>("overview");
+  const [maturing, setMaturing] = useState<Position | null>(null);
+  useEffect(() => {
+    const h = location.hash.slice(1) as View;
+    if (VIEWS.some(([k]) => k === h)) setViewState(h);
+  }, []);
+  useEffect(() => {
+    if (profile === null) location.replace("/signup");
+  }, [profile]);
+  const setView = (k: View) => {
+    setViewState(k);
+    history.replaceState(null, "", k === "overview" ? "/app" : `/app#${k}`);
+    window.scrollTo({ top: 0 });
+  };
   const [greet, setGreet] = useState({ hello: "Welcome back", date: "" });
   useEffect(() => {
     const h = new Date().getHours();
@@ -437,14 +444,23 @@ function Dashboard() {
     setSheet(true);
   };
 
+  if (!profile) return <div className="min-h-screen" />;
+  const first = profile.name.split(" ")[0];
+  const steps: [string, boolean, View | null][] = [
+    ["Verify your identity", true, null],
+    ["Add money", v.balance > 0 || (v.history?.length ?? 0) > 0, "add"],
+    ["Open your first CD", (v.history?.length ?? 0) > 0, null],
+  ];
+  const onboarding = v.ready && steps.some(([, done]) => !done);
+
   return (
     <div className="flex min-h-screen">
-      <Sidebar net={net} />
+      <Sidebar net={net} view={view} onView={setView} />
       <main className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 border-b border-line bg-paper/80 backdrop-blur">
           <div className="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-4 lg:px-10">
             <div>
-              <p className="font-display text-lg font-semibold">{greet.hello}</p>
+              <p className="font-display text-lg font-semibold">{greet.hello}, {first}</p>
               <p className="text-sm text-ink-faint">{greet.date}</p>
             </div>
             <div className="flex items-center gap-3">
@@ -452,6 +468,11 @@ function Dashboard() {
               <WalletPill net={net} />
             </div>
           </div>
+          <nav className="flex gap-1 overflow-x-auto px-4 pb-3 lg:hidden" aria-label="Sections">
+            {VIEWS.map(([k, label]) => (
+              <button key={k} onClick={() => setView(k)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm ${view === k ? "bg-lime font-medium text-black" : "text-ink-soft"}`}>{label}</button>
+            ))}
+          </nav>
         </header>
         <div className="mx-auto max-w-[1200px] space-y-8 px-6 py-8 lg:px-10">
           {v.error && !sheet && (
@@ -460,15 +481,45 @@ function Dashboard() {
               <button className="font-medium hover:underline" onClick={v.clearError}>Dismiss</button>
             </div>
           )}
-          <Portfolio v={v} now={now} onOpen={() => open()} />
-          <Rates v={v} onPick={(id) => open(id)} />
-          <div className="grid gap-8 min-[1800px]:grid-cols-[1.6fr_1fr]">
-            <Positions v={v} now={now} onOpen={() => open()} />
-            <ActivityList v={v} />
-          </div>
+          {view === "overview" && (
+            <>
+              {onboarding && (
+                <section aria-label="Get started" className="rounded-3xl border border-lime/40 bg-engrave-tint p-6">
+                  <p className="font-display text-xl font-semibold">Get started</p>
+                  <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+                    {steps.map(([t, done, go], i) => (
+                      <li key={t}>
+                        <button disabled={done} onClick={() => (go ? setView(go) : open())} className="flex w-full items-center gap-3 rounded-2xl bg-black/40 p-4 text-left disabled:cursor-default">
+                          <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${done ? "bg-lime text-black" : "border border-line text-ink-soft"}`}>{done ? "✓" : i + 1}</span>
+                          <span className={done ? "text-ink-soft line-through" : "font-medium"}>{t}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+              <Portfolio v={v} now={now} onOpen={() => open()} onAdd={() => setView("add")} />
+              <Rates v={v} onPick={(id) => open(id)} />
+              <div className="grid gap-8 min-[1800px]:grid-cols-[1.6fr_1fr]">
+                <Positions v={v} now={now} onOpen={() => open()} onMature={setMaturing} />
+                <ActivityList v={v} />
+              </div>
+            </>
+          )}
+          {view === "add" && <AddMoney v={v} profile={profile} />}
+          {view === "cds" && (
+            <>
+              <Positions v={v} now={now} onOpen={() => open()} onMature={setMaturing} />
+              <Rates v={v} onPick={(id) => open(id)} />
+            </>
+          )}
+          {view === "activity" && <ActivityList v={v} all />}
+          {view === "documents" && <Documents v={v} />}
+          {view === "account" && <AccountPanel profile={profile} v={v} />}
         </div>
       </main>
       <DepositSheet open={sheet} onClose={() => setSheet(false)} v={v} initialProduct={pick} />
+      <MaturitySheet p={maturing} v={v} onClose={() => setMaturing(null)} />
     </div>
   );
 }
