@@ -17,7 +17,7 @@ export function Nav() {
       <nav className="hidden items-center gap-8 text-[15px] text-ink-soft md:flex">
         <a href="#how" className="hover:text-ink">How it works</a>
         <a href="#rates" className="hover:text-ink">Rates</a>
-        <a href="#arbitrum" className="hover:text-ink">Arbitrum</a>
+        <a href="#stellar" className="hover:text-ink">Stellar</a>
         <a href="#faq" className="hover:text-ink">Questions</a>
       </nav>
       <Link href="/app" className="btn-primary !py-2.5">Open the app</Link>

@@ -25,7 +25,7 @@ const fmtDate = (s: number) => new Date(s * 1000).toLocaleDateString("en-US", { 
 const termLabel = (d: number) => (d >= 365 ? `${Math.round(d / 365)} yr` : `${Math.round(d / 30)} mo`);
 const earnedOf = (p: Position, now: number) => (p.principal * p.apyBps * Math.max(0, Math.min(now, p.maturity) - p.start)) / (10_000 * 365 * 86_400);
 const DEMO_ADDR = "0x7a3f4c19e2b8d05a6f1e3c9b7d2a84e5f06c91c2";
-const BAR = ["#5FD3A8", "#28A0F0", "#C7D5E0"];
+const BAR = ["#CCFF00", "#FFFFFF", "#5A5A5A"];
 
 function WalletPill({ net }: { net: NetInfo }) {
   const { address, chainId, isConnected } = useAccount();
@@ -34,7 +34,7 @@ function WalletPill({ net }: { net: NetInfo }) {
   const { switchChain } = useSwitchChain();
   if (!LIVE)
     return (
-      <span className="flex items-center gap-2.5 rounded-full border border-line bg-white py-1.5 pl-1.5 pr-4 text-sm">
+      <span className="flex items-center gap-2.5 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-4 text-sm">
         <Avatar seed={DEMO_ADDR} />
         <span className="num">{short(DEMO_ADDR)}</span>
       </span>
@@ -46,9 +46,9 @@ function WalletPill({ net }: { net: NetInfo }) {
       </button>
     );
   if (chainId !== net.chain.id)
-    return <button className="btn !py-2.5 bg-warn text-white" onClick={() => switchChain({ chainId: net.chain.id })}>Switch to {net.label}</button>;
+    return <button className="btn !py-2.5 bg-warn font-semibold text-black" onClick={() => switchChain({ chainId: net.chain.id })}>Switch to {net.label}</button>;
   return (
-    <button className="flex items-center gap-2.5 rounded-full border border-line bg-white py-1.5 pl-1.5 pr-4 text-sm hover:border-ink" onClick={() => disconnect()} title="Disconnect">
+    <button className="flex items-center gap-2.5 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-4 text-sm hover:border-ink" onClick={() => disconnect()} title="Disconnect">
       <Avatar seed={address!} />
       <span className="num">{short(address)}</span>
     </button>
@@ -57,7 +57,7 @@ function WalletPill({ net }: { net: NetInfo }) {
 
 function NetworkSwitch({ net, onChange }: { net: NetInfo; onChange: (id: number) => void }) {
   return (
-    <div role="radiogroup" aria-label="Network" className="hidden items-center gap-1 rounded-full border border-line bg-white p-1 text-sm sm:flex">
+    <div role="radiogroup" aria-label="Network" className="hidden items-center gap-1 rounded-full border border-line bg-card p-1 text-sm sm:flex">
       {NETWORKS.map((n) => {
         const on = n.chain.id === net.chain.id;
         const live = Boolean(n.deployment);
@@ -68,15 +68,15 @@ function NetworkSwitch({ net, onChange }: { net: NetInfo; onChange: (id: number)
             aria-checked={on}
             disabled={!live}
             onClick={() => onChange(n.chain.id)}
-            className={`flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors ${on ? "bg-ink text-white" : "text-ink-soft hover:text-ink"} disabled:opacity-40`}
+            className={`flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors ${on ? "bg-lime font-medium text-black" : "text-ink-soft hover:text-ink"} disabled:opacity-40`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={n.logo} alt="" className={`h-4 w-auto ${on ? "brightness-0 invert" : ""}`} />
+            <img src={n.logo} alt="" className={`h-4 w-auto ${on ? "brightness-0" : ""}`} />
             {n.label}
             {on && (
               <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5FD3A8] opacity-70" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#5FD3A8]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-black opacity-50" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-black" />
               </span>
             )}
           </button>
@@ -95,7 +95,7 @@ function Sidebar({ net }: { net: NetInfo }) {
     ["Statements", Icon.docs, false],
   ];
   return (
-    <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-line bg-white px-5 py-6 lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-line bg-card px-5 py-6 lg:flex">
       <Link href="/" className="flex items-center gap-2.5 px-2 font-display text-[19px] font-semibold tracking-tight">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/airdeposits-icon.png" alt="" width={30} height={30} className="rounded-[8px]" />
@@ -103,7 +103,7 @@ function Sidebar({ net }: { net: NetInfo }) {
       </Link>
       <nav className="mt-10 space-y-1" aria-label="Main">
         {items.map(([label, icon, active]) => (
-          <a key={label} href={`#${label.toLowerCase()}`} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${active ? "bg-paper font-medium text-ink" : "text-ink-soft hover:bg-paper/70 hover:text-ink"}`}>
+          <a key={label} href={`#${label.toLowerCase()}`} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${active ? "bg-mist font-medium text-ink" : "text-ink-soft hover:bg-mist hover:text-ink"}`}>
             <Svg d={icon} />
             {label}
           </a>
@@ -117,7 +117,7 @@ function Sidebar({ net }: { net: NetInfo }) {
             <img src={net.logo} alt="" className="h-4 w-auto" />
             {net.label}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-ink-faint">Deposits and payouts settle in USDC on {net.label} testnet.</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-faint">Testnet preview. Deposits settle in test USDC on {net.label}. The Stellar version is in progress.</p>
           {net.deployment && (
             <a className="mt-2 block text-xs font-medium text-engrave hover:underline" href={`${net.explorer}/address/${net.deployment.vault}`} target="_blank" rel="noreferrer">
               View vault contract
@@ -147,14 +147,14 @@ function Portfolio({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
   }, [v.positions]);
 
   return (
-    <section className="relative overflow-hidden rounded-[28px] bg-ink p-8 text-white sm:p-10" aria-label="Portfolio">
-      <Guilloche className="pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] text-white opacity-[0.12]" />
+    <section className="relative overflow-hidden rounded-[28px] border border-line bg-card p-8 text-white sm:p-10" aria-label="Portfolio">
+      <Guilloche className="pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] text-lime opacity-[0.10]" />
       <div className="relative flex flex-wrap items-start justify-between gap-8">
         <div>
           <p className="text-sm text-white/60">Total value</p>
           <p className="num mt-2 font-display text-[52px] font-semibold leading-none tracking-tight sm:text-[64px]">{fmtUsd(total)}</p>
           <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/70">
-            <span className="rounded-full bg-[#5FD3A8]/15 px-2.5 py-1 font-medium text-[#5FD3A8]">+{fmtUsd(earned, 4)}</span>
+            <span className="rounded-full bg-lime/15 px-2.5 py-1 font-medium text-lime">+{fmtUsd(earned, 4)}</span>
             interest earned{perDay > 0 && <span className="text-white/50">· {fmtUsd(perDay)} a day</span>}
           </p>
         </div>
@@ -169,7 +169,7 @@ function Portfolio({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
           >
             {v.busy === "faucet" ? "Adding…" : "Add USDC"}
           </button>
-          <button className="btn bg-white !py-3 text-ink hover:bg-engrave-tint" onClick={onOpen}>Open a CD</button>
+          <button className="btn-primary !py-3" onClick={onOpen}>Open a CD</button>
         </div>
       </div>
 
@@ -219,8 +219,8 @@ function Rates({ v, onPick }: { v: Vault; onPick: (id: number) => void }) {
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {v.products.map((p) => (
-          <button key={p.id} onClick={() => onPick(p.id)} className="group relative rounded-3xl border border-line bg-white p-5 text-left transition-all hover:-translate-y-0.5 hover:border-ink-faint hover:shadow-[0_24px_50px_-30px_rgba(14,42,71,.45)]">
-            {p.apyBps === best && <span className="absolute right-4 top-4 rounded-full bg-engrave-tint px-2.5 py-1 text-[11px] font-medium text-engrave-deep">Best rate</span>}
+          <button key={p.id} onClick={() => onPick(p.id)} className="group relative rounded-3xl border border-line bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-ink-faint hover:shadow-[0_24px_60px_-30px_rgba(204,255,0,.25)]">
+            {p.apyBps === best && <span className="absolute right-4 top-4 rounded-full bg-engrave-tint px-2.5 py-1 text-[11px] font-medium text-lime">Best rate</span>}
             <BankLogo name={p.bank} size={44} />
             <p className="mt-4 font-medium">{bankMeta(p.bank).name}</p>
             <p className="text-sm text-ink-faint">{termLabel(p.termDays)} CD · min {fmtUsd(p.minAmount, 0)}</p>
@@ -229,7 +229,7 @@ function Rates({ v, onPick }: { v: Vault; onPick: (id: number) => void }) {
                 {(p.apyBps / 100).toFixed(2)}
                 <span className="text-lg">%</span>
               </p>
-              <span className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-soft transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-white" aria-hidden="true">
+              <span className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-soft transition-colors group-hover:border-lime group-hover:bg-lime group-hover:text-black" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </span>
             </div>
@@ -243,7 +243,7 @@ function Rates({ v, onPick }: { v: Vault; onPick: (id: number) => void }) {
 function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => void }) {
   const toast = useToast();
   return (
-    <section id="cds" aria-labelledby="cds-h" className="rounded-3xl border border-line bg-white">
+    <section id="cds" aria-labelledby="cds-h" className="rounded-3xl border border-line bg-card">
       <div className="flex items-center justify-between px-6 pb-2 pt-6">
         <h2 id="cds-h" className="font-display text-xl font-semibold">Your CDs</h2>
         <span className="text-sm text-ink-faint">{v.positions.length} active</span>
@@ -275,7 +275,7 @@ function Positions({ v, now, onOpen }: { v: Vault; now: number; onOpen: () => vo
                   const matured = now >= p.maturity;
                   const days = Math.max(0, Math.ceil((p.maturity - now) / 86_400));
                   return (
-                    <motion.tr key={p.id} layout initial={{ opacity: 0, backgroundColor: "#D6ECE4" }} animate={{ opacity: 1, backgroundColor: "#FFFFFF" }} exit={{ opacity: 0 }} transition={{ duration: 1.2 }} className="border-b border-line last:border-0">
+                    <motion.tr key={p.id} layout initial={{ opacity: 0, backgroundColor: "rgba(204,255,0,.18)" }} animate={{ opacity: 1, backgroundColor: "rgba(0,0,0,0)" }} exit={{ opacity: 0 }} transition={{ duration: 1.2 }} className="border-b border-line last:border-0">
                       <td className="px-6 py-4">
                         <span className="flex items-center gap-3">
                           <BankLogo name={p.bank} size={36} />
@@ -348,7 +348,7 @@ function ActivityList({ v }: { v: Vault }) {
   const label = { faucet: "USDC added", deposit: "CD opened", redeem: "CD paid out", break: "CD closed early" } as const;
   const sign = { faucet: "+", deposit: "−", redeem: "+", break: "+" } as const;
   return (
-    <section id="activity" aria-labelledby="act-h" className="rounded-3xl border border-line bg-white p-6">
+    <section id="activity" aria-labelledby="act-h" className="rounded-3xl border border-line bg-card p-6">
       <h2 id="act-h" className="font-display text-xl font-semibold">Activity</h2>
       {v.activity.length === 0 ? (
         <p className="mt-4 text-sm text-ink-soft">Deposits and payouts will show here.</p>
@@ -358,7 +358,7 @@ function ActivityList({ v }: { v: Vault }) {
             <motion.li key={a.tx ?? a.id} layout initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="rounded-xl hover:bg-paper">
               <Row tx={a.tx}>
               <span className="flex items-center gap-3 px-2 py-2.5">
-              {a.bank ? <BankLogo name={a.bank} size={32} /> : <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#E7F1FB] text-xs font-semibold text-arb">$</span>}
+              {a.bank ? <BankLogo name={a.bank} size={32} /> : <span className="grid h-8 w-8 place-items-center rounded-xl bg-mist text-xs font-semibold text-lime">$</span>}
               <span className="flex-1">
                 <span className="block text-sm font-medium">{label[a.kind]}</span>
                 <span className="text-xs text-ink-faint">

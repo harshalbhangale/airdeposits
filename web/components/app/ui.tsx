@@ -29,13 +29,13 @@ export function Ring({ value, size = 40, stroke = 4, done }: { value: number; si
   const c = 2 * Math.PI * r;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#DCE7EE" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#262626" strokeWidth={stroke} />
       <circle
         cx={size / 2}
         cy={size / 2}
         r={r}
         fill="none"
-        stroke={done ? "#13795B" : "#0E2A47"}
+        stroke={done ? "#CCFF00" : "#FFFFFF"}
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeDasharray={c}
@@ -43,7 +43,7 @@ export function Ring({ value, size = 40, stroke = 4, done }: { value: number; si
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
         style={{ transition: "stroke-dashoffset 600ms cubic-bezier(.22,1,.36,1)" }}
       />
-      {done && <path d={`M${size * 0.34} ${size * 0.52} l${size * 0.11} ${size * 0.11} l${size * 0.2} -${size * 0.22}`} fill="none" stroke="#13795B" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />}
+      {done && <path d={`M${size * 0.34} ${size * 0.52} l${size * 0.11} ${size * 0.11} l${size * 0.2} -${size * 0.22}`} fill="none" stroke="#CCFF00" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
   );
 }
@@ -95,7 +95,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               initial={{ opacity: 0, y: 16, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 40 }}
-              className="pointer-events-auto flex gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_20px_50px_-20px_rgba(14,42,71,.45)]"
+              className="pointer-events-auto flex gap-3 rounded-2xl border border-line bg-card p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,.8)]"
             >
               <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-engrave-tint text-engrave">
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>

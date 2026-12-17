@@ -5,17 +5,19 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        paper: "#EEF3F6",
-        mist: "#DCE7EE",
-        line: "#C7D5E0",
-        ink: { DEFAULT: "#0E2A47", soft: "#4A6178", faint: "#7D90A3" },
-        engrave: { DEFAULT: "#13795B", deep: "#0C5A43", tint: "#D6ECE4" },
+        paper: "#000000",
+        mist: "#161616",
+        line: "#262626",
+        ink: { DEFAULT: "#FFFFFF", soft: "#A3A3A3", faint: "#6E6E6E" },
+        card: "#101010",
+        lime: "#CCFF00",
+        engrave: { DEFAULT: "#CCFF00", deep: "#B8E600", tint: "#1C2400" },
         arb: "#28A0F0",
-        warn: "#B4541A",
+        warn: "#FF8A3D",
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque Variable"', "system-ui", "sans-serif"],
-        sans: ['"Geist Variable"', "system-ui", "sans-serif"],
+        display: ['"Inter Tight Variable"', "system-ui", "sans-serif"],
+        sans: ['"Inter Tight Variable"', "system-ui", "sans-serif"],
       },
       maxWidth: { page: "1180px" },
     },

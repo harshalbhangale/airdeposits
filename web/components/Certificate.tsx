@@ -47,15 +47,15 @@ export function Certificate() {
   });
 
   return (
-    <div className="relative overflow-hidden rounded-[28px] border border-line bg-white p-7 shadow-[0_30px_80px_-40px_rgba(14,42,71,0.45)] sm:p-9">
-      <Guilloche className="pointer-events-none absolute -right-48 -top-48 h-[520px] w-[520px] text-engrave opacity-70" />
+    <div className="relative overflow-hidden rounded-[28px] border border-line bg-card p-7 shadow-[0_40px_120px_-50px_rgba(204,255,0,0.35)] sm:p-9">
+      <Guilloche className="pointer-events-none absolute -right-48 -top-48 h-[520px] w-[520px] text-engrave opacity-[0.18]" />
       <div className="relative">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="font-display text-lg font-semibold">Deposit certificate</p>
             <p className="text-sm text-ink-faint">Fixed rate, held in your name</p>
           </div>
-          <span className="rounded-full border border-engrave/30 bg-engrave-tint px-3 py-1 text-xs font-medium text-engrave-deep">
+          <span className="rounded-full border border-lime/40 bg-engrave-tint px-3 py-1 text-xs font-medium text-lime">
             Funded with USDC
           </span>
         </div>

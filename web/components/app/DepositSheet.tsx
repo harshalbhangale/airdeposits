@@ -52,12 +52,12 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
     <AnimatePresence>
       {open && (
         <>
-          <motion.div className="fixed inset-0 z-40 bg-ink/30 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside
             role="dialog"
             aria-modal="true"
             aria-label="Open a CD"
-            className="fixed right-0 top-0 z-50 flex h-full w-full max-w-[480px] flex-col bg-white shadow-[-30px_0_80px_-40px_rgba(14,42,71,.5)]"
+            className="fixed right-0 top-0 z-50 flex h-full w-full max-w-[480px] flex-col bg-card border-l border-line"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
@@ -74,7 +74,7 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
               <ol className="flex gap-2 px-7 pt-5">
                 {steps.map((s, i) => (
                   <li key={s} className="flex-1">
-                    <div className={`h-1 rounded-full transition-colors ${i <= step ? "bg-ink" : "bg-mist"}`} />
+                    <div className={`h-1 rounded-full transition-colors ${i <= step ? "bg-lime" : "bg-mist"}`} />
                     <span className={`mt-2 block text-xs ${i === step ? "font-medium text-ink" : "text-ink-faint"}`}>{s}</span>
                   </li>
                 ))}
@@ -85,7 +85,7 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
               {done && p ? (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                   <motion.div initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: "spring", damping: 12 }} className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-engrave-tint">
-                    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 14.5l4.5 4.5L21 9.5" fill="none" stroke="#13795B" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="24" strokeDashoffset="24" style={{ animation: "draw 450ms 150ms forwards cubic-bezier(.22,1,.36,1)" }} /></svg>
+                    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 14.5l4.5 4.5L21 9.5" fill="none" stroke="#CCFF00" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="24" strokeDashoffset="24" style={{ animation: "draw 450ms 150ms forwards cubic-bezier(.22,1,.36,1)" }} /></svg>
                   </motion.div>
                   <p className="mt-5 text-center text-ink-soft">Booked in your name. Your receipt is in your wallet.</p>
                   <Receipt bank={p.bank} amount={amt} apy={p.apyBps} term={p.termDays} maturity={maturity} net={v.net} />
@@ -96,7 +96,7 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
                     <button
                       key={x.id}
                       onClick={() => setPid(x.id)}
-                      className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all ${pid === x.id ? "border-ink bg-paper shadow-[0_0_0_3px_rgba(14,42,71,.06)]" : "border-line hover:border-ink-faint"}`}
+                      className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all ${pid === x.id ? "border-lime bg-engrave-tint" : "border-line hover:border-ink-faint"}`}
                     >
                       <BankLogo name={x.bank} size={44} />
                       <span className="flex-1">
@@ -162,7 +162,7 @@ export function DepositSheet({ open, onClose, v, initialProduct }: { open: boole
                   ) : (
                     <button className="btn-primary flex-1 !py-4" disabled={busy} onClick={confirm}>
                       {busy ? (
-                        <span className="flex items-center gap-2"><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />Confirming in wallet…</span>
+                        <span className="flex items-center gap-2"><span className="h-4 w-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />Confirming in wallet…</span>
                       ) : (
                         `Open CD for ${fmtUsd(amt, 0)}`
                       )}
@@ -182,8 +182,8 @@ const Dot = () => <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-eng
 
 function Receipt({ bank, amount, apy, term, maturity , net }: { bank: string; amount: number; apy: number; term: number; maturity: number; net: NetInfo }) {
   return (
-    <div className="relative mt-6 overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-white to-paper p-6">
-      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border-[18px] border-engrave/5" />
+    <div className="relative mt-6 overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-engrave-tint to-paper p-6">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border-[18px] border-lime/10" />
       <div className="flex items-center gap-3">
         <BankLogo name={bank} size={36} />
         <div>

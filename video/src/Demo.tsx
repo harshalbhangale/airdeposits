@@ -212,7 +212,7 @@ const App: React.FC = () => (
         { at: 300, x: 560, y: -110, z: 2.1 },
       ]}
     />
-    <Caption text="Pick a bank. Deposit USDC on Arbitrum." from={8} to={160} />
+    <Caption text="Pick a bank. Deposit USDC from your wallet." from={8} to={160} />
     <Caption text="Booked in your name. Receipt in your wallet." from={240} to={298} />
   </>
 );
@@ -248,16 +248,14 @@ const End: React.FC = () => {
         <div style={{ fontFamily: F.display, fontWeight: 600, fontSize: 120, color: "#fff", letterSpacing: -5, opacity: up(10) }}>Air Deposits</div>
       </div>
       <div style={{ marginTop: 30, fontFamily: F.sans, fontSize: 40, color: "rgba(255,255,255,.75)", opacity: up(30), transform: `translateY(${(1 - up(30)) * 16}px)` }}>
-        Your stablecoins, earning like it's 1994.
+        Bank CD rates for your stablecoins.
       </div>
       <div style={{ position: "absolute", bottom: 90, display: "flex", gap: 60, fontFamily: F.sans, fontSize: 30, color: "rgba(255,255,255,.7)", opacity: up(55) }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          Built on <Img src={staticFile("arbitrum-full.png")} style={{ height: 46 }} />
+        <span style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          Building on <Img src={staticFile("stellar-white.svg")} style={{ height: 40 }} />
         </span>
-        <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          Next on <Img src={staticFile("robinhood-white.png")} style={{ height: 34 }} /> <span style={{ color: "#fff" }}>Chain</span>
-        </span>
-        <span style={{ color: "#fff" }}>airdeposits.xyz</span>
+        <span style={{ color: "#fff" }}>@airdeposits</span>
+        <span style={{ color: "#fff" }}>airdeposits.vercel.app</span>
       </div>
     </AbsoluteFill>
   );

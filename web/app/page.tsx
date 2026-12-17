@@ -17,11 +17,11 @@ const FAQ = [
   },
   {
     q: "How do USDC and USDT get into a bank deposit?",
-    a: "You send stablecoins to your personal deposit address on Arbitrum. A licensed conversion partner turns them into dollars and sends them to your named account, where the CD or term deposit is booked.",
+    a: "You send stablecoins to your personal deposit address. A licensed conversion partner turns them into dollars and sends them to your named account, where the CD or term deposit is booked.",
   },
   {
     q: "What happens at maturity?",
-    a: "Principal plus interest comes back to you. Choose to roll it over, receive dollars in your bank account, or get USDC back in your wallet on Arbitrum.",
+    a: "Principal plus interest comes back to you. Choose to roll it over, receive dollars in your bank account, or get USDC back in your wallet.",
   },
   {
     q: "Can I withdraw early?",
@@ -44,8 +44,8 @@ export default function Home() {
               Earn bank CD rates on your idle USDC.
             </h1>
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-ink-soft">
-              Bank CDs and term deposits at the best-paying banks, without opening a bank account yourself. Deposit USDC or USDT on
-              Arbitrum, or send a bank transfer. Your money stays in an account in your own name.
+              Bank CDs and term deposits at the best-paying banks, without opening a bank account yourself. Deposit USDC or USDT, or
+              send a bank transfer. Your money stays in an account in your own name.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href="/app" className="btn-primary">Try the testnet app</Link>
@@ -63,14 +63,14 @@ export default function Home() {
 
       <section id="demo" className="mx-auto max-w-page px-6 pb-24">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">See it in 49 seconds</h2>
+          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">See it in 46 seconds</h2>
           <p className="text-ink-soft">From USDC in your wallet to a bank CD, and back with interest.</p>
         </div>
-        <div className="overflow-hidden rounded-[22px] border border-line bg-ink shadow-[0_40px_80px_-40px_rgba(14,42,71,.45)]">
+        <div className="overflow-hidden rounded-[22px] border border-line bg-black shadow-[0_40px_120px_-50px_rgba(204,255,0,.3)]">
           <video
             className="block aspect-video w-full"
-            src="/video/air-deposits-demo.mp4"
-            poster="/video/poster.jpg"
+            src="/video/air-deposits-stellar.mp4"
+            poster="/video/poster-stellar.jpg"
             controls
             playsInline
             preload="metadata"
@@ -78,7 +78,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="how" className="border-y border-line bg-white">
+      <section id="how" className="border-y border-line bg-card">
         <div className="mx-auto max-w-page px-6 py-24">
           <div className="max-w-[40rem]">
             <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Where your money goes</h2>
@@ -98,7 +98,7 @@ export default function Home() {
           </div>
           <p className="text-sm text-ink-faint">Rates shown are illustrative.</p>
         </div>
-        <div className="mt-10 overflow-x-auto rounded-3xl border border-line bg-white">
+        <div className="mt-10 overflow-x-auto rounded-3xl border border-line bg-card">
           <table className="w-full min-w-[640px] text-left">
             <thead className="text-sm text-ink-faint">
               <tr className="border-b border-line">
@@ -109,7 +109,7 @@ export default function Home() {
               </tr>
             </thead>
             <tbody className="num">
-              <tr className="border-b border-line bg-paper/60 text-ink-faint">
+              <tr className="border-b border-line bg-black/40 text-ink-faint">
                 <td className="px-6 py-5">USDC held in a wallet</td>
                 <td className="px-6 py-5">Any time</td>
                 <td className="px-6 py-5">None</td>
@@ -131,46 +131,39 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="arbitrum" className="bg-ink text-white">
-        <div className="mx-auto grid max-w-page gap-14 px-6 py-24 lg:grid-cols-2">
+      <section id="stellar" className="border-y border-line bg-card">
+        <div className="mx-auto grid max-w-page gap-14 px-6 py-24 lg:grid-cols-[1fr_1.1fr]">
           <div>
+            <p className="text-lg text-ink-soft">Building on</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brands/arbitrum-full.png" alt="Arbitrum" className="mb-8 h-10 w-auto" />
-            <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Built on Arbitrum</h2>
-            <p className="mt-5 text-lg leading-relaxed text-white/75">
-              Every user gets a personal USDC deposit address on Arbitrum One. Low fees and deep native USDC liquidity mean a
-              $500 deposit and a $5M treasury move the same way, in seconds.
+            <img src="/brands/stellar-white.svg" alt="Stellar" className="mt-4 h-14 w-auto" />
+            <p className="mt-8 max-w-[32rem] text-lg leading-relaxed text-ink-soft">
+              Stellar is a payments network built for moving dollars. USDC is issued on it natively, and companies called
+              anchors connect it to local bank accounts, so someone in India can go from rupees to a US bank CD and back.
             </p>
-            <p className="mt-4 text-lg leading-relaxed text-white/75">
-              Each deposit mints a receipt onchain that records the amount, rate and maturity date. Whoever holds the receipt
-              redeems it.
+            <p className="mt-4 max-w-[32rem] text-lg leading-relaxed text-ink-soft">
+              Each deposit will mint a receipt on Soroban, Stellar&rsquo;s smart contract platform, recording the amount, rate and
+              maturity date.
             </p>
           </div>
-          <div className="rounded-3xl border border-white/15 p-8">
-            <h3 className="font-display text-2xl font-semibold">Next: deposits as real-world assets on Robinhood Chain</h3>
-            <p className="mt-4 leading-relaxed text-white/75">
-              Robinhood Chain is built for tokenized real-world assets. We plan to issue each deposit as a token there,
-              so you can hold it, transfer it, or use it as collateral while it keeps earning.
-            </p>
-            <div className="mt-8 grid grid-cols-2 gap-4 text-sm">
-              <div className="rounded-2xl bg-white/5 p-4">
-                <p className="text-white/55">Deposits and payouts</p>
-                <p className="mt-2 flex items-center gap-2 font-medium">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/brands/arbitrum-mark.png" alt="" className="h-5 w-auto" />
-                  Arbitrum One
-                </p>
-              </div>
-              <div className="rounded-2xl bg-white/5 p-4">
-                <p className="text-white/55">Deposit tokens</p>
-                <p className="mt-2 flex items-center gap-2 font-medium">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/brands/robinhood-white.png" alt="Robinhood" className="h-4 w-auto" />
-                  Chain
-                </p>
-              </div>
-            </div>
-          </div>
+          <ul className="divide-y divide-line self-center border-y border-line">
+            {[
+              ["USDC is native", "Issued directly on Stellar by Circle, not bridged."],
+              ["Fees under a cent", "Moving $50 or $5M costs a fraction of a cent."],
+              ["Settles in seconds", "Payments confirm in about five seconds."],
+              ["Anchors to local banks", "Regulated on and off-ramps for local currencies."],
+            ].map(([t, d]) => (
+              <li key={t} className="flex items-start gap-5 py-6">
+                <span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-lime" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.3l2.6 2.6L11 4.5" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </span>
+                <span>
+                  <span className="block font-display text-2xl font-semibold tracking-tight">{t}</span>
+                  <span className="mt-1 block text-ink-soft">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -192,16 +185,16 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-page px-6 pb-24">
-        <div className="relative overflow-hidden rounded-[32px] bg-engrave-deep px-8 py-16 text-white sm:px-14">
+        <div className="relative overflow-hidden rounded-[32px] bg-lime px-8 py-16 text-black sm:px-14">
           <h2 className="relative max-w-[36rem] font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
             Your stablecoins can earn a fixed rate today.
           </h2>
-          <p className="relative mt-4 max-w-[32rem] text-lg text-white/80">
-            Try the full deposit flow on Arbitrum Sepolia with test USDC. No real money needed.
+          <p className="relative mt-4 max-w-[32rem] text-lg text-black/70">
+            Try the full deposit flow with test USDC. No real money needed.
           </p>
           <div className="relative mt-8 flex flex-wrap gap-3">
-            <Link href="/app" className="btn bg-white text-ink hover:bg-engrave-tint">Try the testnet app</Link>
-            <a href="https://t.me/Buddyharshal" className="btn border border-white/30 text-white hover:border-white">
+            <Link href="/app" className="btn bg-black text-white hover:bg-[#1a1a1a]">Try the testnet app</Link>
+            <a href="https://t.me/Buddyharshal" className="btn border border-black/30 text-black hover:border-black">
               Get early access
             </a>
           </div>
