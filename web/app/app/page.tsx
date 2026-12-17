@@ -448,7 +448,7 @@ function Dashboard() {
               <p className="text-sm text-ink-faint">{greet.date}</p>
             </div>
             <div className="flex items-center gap-3">
-              {LIVE && <NetworkSwitch net={net} onChange={pickNet} />}
+              {LIVE && NETWORKS.length > 1 && <NetworkSwitch net={net} onChange={pickNet} />}
               <WalletPill net={net} />
             </div>
           </div>

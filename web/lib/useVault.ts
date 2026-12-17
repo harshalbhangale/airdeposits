@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAccount, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
 import { formatUnits, parseUnits, zeroAddress } from "viem";
 import { vaultAbi, usdcAbi } from "./abi";
-import { LIVE, NETWORKS, type NetInfo } from "./config";
+import { LIVE, EVM_NETWORKS, type NetInfo } from "./config";
 import { useStellarVault } from "./useStellarVault";
 
 export type Product = { id: number; bank: string; apyBps: number; termDays: number; minAmount: number; active: boolean };
@@ -305,7 +305,7 @@ function useLiveVault(net: NetInfo, enabled = true): Vault {
 export function useVault(net: NetInfo): Vault {
   // LIVE is a build-time constant, so the hook order never changes between renders.
   if (!LIVE) return useDemoVault(net);
-  const evmNet = net.kind === "evm" ? net : NETWORKS.find((n) => n.kind === "evm" && n.deployment)!;
+  const evmNet = net.kind === "evm" ? net : EVM_NETWORKS.find((n) => n.deployment)!;
   const evm = useLiveVault(evmNet, net.kind === "evm");
   const st = useStellarVault(net, net.kind === "stellar");
   return net.kind === "stellar" ? st : evm;

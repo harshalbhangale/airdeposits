@@ -38,7 +38,7 @@ export const stellarTestnet = defineChain({
 });
 const SX = "https://stellar.expert/explorer/testnet";
 
-export const NETWORKS: NetInfo[] = [
+const ALL_NETWORKS: NetInfo[] = [
   {
     kind: "stellar",
     chain: stellarTestnet,
@@ -74,6 +74,9 @@ export const NETWORKS: NetInfo[] = [
   },
 ];
 
+// Air Deposits runs on Stellar. The EVM testnet deployments are kept above for reference only.
+export const NETWORKS: NetInfo[] = ALL_NETWORKS.filter((n) => n.kind === "stellar");
+export const EVM_NETWORKS: NetInfo[] = ALL_NETWORKS.filter((n) => n.kind === "evm");
 export const LIVE_NETWORKS = NETWORKS.filter((n) => n.deployment);
 export const LIVE = LIVE_NETWORKS.length > 0;
 export const TARGET_CHAIN = arbitrumSepolia;
